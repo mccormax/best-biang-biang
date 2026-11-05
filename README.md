@@ -7,7 +7,7 @@ A dish-first food discovery service: find the best version of a particular dish,
 - Progress log: [docs/PROGRESS.md](docs/PROGRESS.md)
 - Instructions for AI coding agents: [CLAUDE.md](CLAUDE.md)
 
-> **Status:** project scaffold only. The API exposes a health check; application features are not implemented yet.
+> **Status:** early prototype. The home page has a working dish search UI backed by **sample data** in `client/src/api/mockData.ts`; the dish endpoints are not implemented on the API yet, which currently exposes only a health check.
 
 ## Repository layout
 
@@ -62,8 +62,6 @@ The API port can be changed with the `PORT` environment variable (if you change 
 curl http://localhost:3001/api/health
 # {"status":"ok"}
 ```
-
-The frontend home page shows the API status reported by this endpoint.
 
 ## Scripts
 

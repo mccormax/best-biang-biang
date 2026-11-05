@@ -80,6 +80,7 @@ best-biang-bang/
 │   │   ├── pages/
 │   │   ├── api/
 │   │   ├── types/
+│   │   ├── utils/
 │   │   └── main.tsx
 │   ├── index.html
 │   └── package.json
@@ -101,6 +102,8 @@ best-biang-bang/
 ```
 
 The structure is intentionally simple. Additional packages or layers should only be introduced when they solve a demonstrated problem.
+
+`client/src/utils/` holds small, pure helper functions that are not React components and do not call the API, such as the text matching used by dish search. Keep them free of UI state so they can be unit tested on their own.
 
 ## 5. Data Model
 
