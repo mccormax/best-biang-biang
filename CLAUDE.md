@@ -2,7 +2,7 @@
 
 ## Project context
 
-Read `SPEC.md` and `ARCHITECTURE.md` before implementing features.
+Read [`docs/SPEC.md`](docs/SPEC.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before implementing features.
 
 These documents define the intended product behavior and technical architecture.
 
@@ -36,3 +36,12 @@ When a requested change affects requirements, API contracts, data models, or arc
 - Do not commit without explicit approval.
 - Keep changes focused and reviewable.
 - Do not overwrite unrelated user changes.
+
+## Requirements and architecture governance
+
+- Treat `docs/SPEC.md` and `docs/ARCHITECTURE.md` as authoritative.
+- Do not modify these files during ordinary implementation tasks.
+- If implementation reveals a necessary change to requirements or architecture, stop and explain the issue and proposed change.
+- Modify either document only after I explicitly approve the proposed change.
+- When approved, update the relevant document before implementing the corresponding code change.
+- Never silently change requirements or architecture to accommodate an implementation choice.

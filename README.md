@@ -4,6 +4,8 @@ A dish-first food discovery service: find the best version of a particular dish,
 
 - Product specification: [docs/SPEC.md](docs/SPEC.md)
 - Architecture: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- Progress log: [docs/PROGRESS.md](docs/PROGRESS.md)
+- Instructions for AI coding agents: [CLAUDE.md](CLAUDE.md)
 
 > **Status:** project scaffold only. The API exposes a health check; application features are not implemented yet.
 
