@@ -75,6 +75,8 @@ Keep this handover factual and specific to the work actually performed.
 
 I keep a separate Obsidian vault at `/Users/mccormax/Research`, which is added as an additional working folder. Treat the application repository and the vault as separate locations with separate purposes.
 
+My learning objectives and tutoring preferences are in `/Users/mccormax/Research/Learning Objectives and Tutor Instructions.md`. Read it before explaining concepts, quizzing me, or creating learning notes. This file takes precedence if the two conflict.
+
 - You may read anywhere in the vault, for example to find related or existing notes.
 - Write new notes only to `Software Engineering/Learning Inbox`, and only when I ask you to create or update learning material.
 - Do not reorganise, rename or delete existing vault notes unless I explicitly ask.
