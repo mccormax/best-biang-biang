@@ -4,7 +4,7 @@
 
 This repository is the **Best Biang Bang** application. I am using it both to build a working application and to develop my practical understanding of modern software engineering, particularly the technologies and architectural approaches used in this codebase.
 
-Read [`docs/SPEC.md`](docs/SPEC.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before implementing features. These documents define the intended product behavior and technical architecture.
+Read [`docs/SPEC.md`](docs/SPEC.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before implementing features. These documents define the intended product behavior and technical architecture. The API contract is defined in [`docs/openapi.yaml`](docs/openapi.yaml).
 
 ## Development principles
 
@@ -39,14 +39,15 @@ When a requested change affects requirements, API contracts, data models, or arc
 - Keep changes focused and reviewable.
 - Do not overwrite unrelated user changes.
 
-## Requirements and architecture governance
+## Requirements, architecture and API contract governance
 
-- Treat `docs/SPEC.md` and `docs/ARCHITECTURE.md` as authoritative.
+- Treat `docs/SPEC.md`, `docs/ARCHITECTURE.md` and `docs/openapi.yaml` as authoritative.
 - Do not modify these files during ordinary implementation tasks.
-- If implementation reveals a necessary change to requirements or architecture, stop and explain the issue and proposed change.
-- Modify either document only after I explicitly approve the proposed change.
+- If implementation reveals a necessary change to requirements, architecture or the API contract, stop and explain the issue and proposed change.
+- Modify any of these documents only after I explicitly approve the proposed change.
 - When approved, update the relevant document before implementing the corresponding code change.
-- Never silently change requirements or architecture to accommodate an implementation choice.
+- Never silently change requirements, architecture or the API contract to accommodate an implementation choice.
+- After changing `docs/openapi.yaml`, run `npm run generate:api` and commit the regenerated types with it.
 
 ## Explain as you go
 
