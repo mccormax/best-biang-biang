@@ -20,6 +20,7 @@ This is a small full-stack application, not a production-scale platform.
 | Layer | Technology |
 |---|---|
 | Frontend | React, TypeScript |
+| Client routing | React Router (declarative mode) |
 | Build tooling | Vite |
 | Backend | Node.js, TypeScript, Express |
 | Database | SQLite |
@@ -51,6 +52,7 @@ SQLite database
 
 ### Frontend responsibilities
 
+- Map URLs to screens with React Router, as defined in [`UI.md`](UI.md) §2.
 - Render dish search and results. The MVP dish list is small, so the client loads all dishes once and filters them locally as the user types, using the text matching rules (SPEC FR-7).
 - Display rankings and offering details, formatting scores with one decimal place.
 - Collect and submit reviews, including finding or adding the restaurant.
@@ -78,7 +80,7 @@ best-biang-bang/
 ├── client/
 │   ├── src/
 │   │   ├── components/
-│   │   ├── pages/
+│   │   ├── pages/          # one component per screen / route (UI.md §2)
 │   │   ├── api/
 │   │   ├── types/          # includes api.gen.ts (generated)
 │   │   ├── utils/
@@ -99,7 +101,8 @@ best-biang-bang/
 ├── docs/
 │   ├── SPEC.md
 │   ├── ARCHITECTURE.md
-│   └── openapi.yaml        # API contract (source of truth)
+│   ├── openapi.yaml        # API contract (source of truth)
+│   └── UI.md               # screens, navigation, flows and states
 ├── scripts/                # repository tooling, e.g. API type generation
 ├── redocly.yaml            # OpenAPI lint configuration
 ├── package.json
@@ -179,6 +182,7 @@ The API follows the [Zalando RESTful API Guidelines](https://opensource.zalando.
 | `POST /dishes/{dish_id}/reviews` | Review the dish at the restaurant given by `restaurant_id` in the body, creating the offering if needed | `201` `Review` | `400`, `404` |
 | `GET /restaurants?q=` | Search restaurants by name. Without `q`, returns all restaurants. | `200` `{ items: Restaurant[] }` | `400` |
 | `POST /restaurants` | Add a restaurant, or return the existing match | `201` `Restaurant` (created), `200` `Restaurant` (existing) | `400` |
+| `GET /restaurants/{restaurant_id}` | A single restaurant | `200` `Restaurant` | `400`, `404` |
 | `GET /offerings/{offering_id}` | An offering with its dish, restaurant and reviews | `200` `Offering` | `400`, `404` |
 
 Offerings are ranked by average score rounded to one decimal place (highest first), then review count (highest first), then restaurant name (alphabetical). Offerings without reviews come last. The API returns the rounded average, so the order always matches the scores clients display.
@@ -335,3 +339,13 @@ Tests should use an isolated test database rather than the development database.
 **Alternatives considered:** `409 Conflict` was rejected because a duplicate is an expected outcome rather than a client error. `303 See Other` was rejected because browsers follow it automatically, which is awkward for `fetch`-based clients. Matching on name alone was rejected because it would merge branches of a chain.
 
 **Limitations:** Address abbreviations ("Kantstr." vs "Kantstraße") are not recognized. Search in the client is the first defense against duplicates. Concurrent requests for the same new restaurant must not both create it; the backend must enforce uniqueness of the normalized name and address in the database, not only in application code.
+
+### ADR-009: React Router for client routing
+
+**Decision:** Use [React Router](https://reactrouter.com/) in declarative mode (`BrowserRouter`, `Routes`, `Route`) to map the URLs in [`UI.md`](UI.md) §2 to page components. Pages keep loading their own data through `client/src/api/`, as they do today.
+
+**Rationale:** The client has several screens that need their own URLs so that Back, Forward, reload and shared links work. React Router is the standard routing library for React applications without a full-stack framework, and it uses the browser History API, so URLs are ordinary paths (`/dishes/1`) rather than hash fragments.
+
+**Alternatives considered:** A hand-written router on the History API was rejected: it is small at first, but route parameters, links, Back handling and "not found" routes add up to reimplementing a well-tested library. React Router's data mode (route loaders and actions) was rejected for now: it would move data fetching out of the components and change the existing loading-state pattern, which is more than the MVP needs. Framework mode (React Router as a full-stack framework) would replace the Vite and Express setup (ADR-004).
+
+**Consequences:** Every client path must serve `index.html` so the router can handle it. The Vite development server does this by default. Any production hosting must do the same, for example by having Express return `index.html` for non-API paths.

@@ -4,7 +4,7 @@
 
 This repository is the **Best Biang Bang** application. I am using it both to build a working application and to develop my practical understanding of modern software engineering, particularly the technologies and architectural approaches used in this codebase.
 
-Read [`docs/SPEC.md`](docs/SPEC.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before implementing features. These documents define the intended product behavior and technical architecture. The API contract is defined in [`docs/openapi.yaml`](docs/openapi.yaml).
+Read [`docs/SPEC.md`](docs/SPEC.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) before implementing features. These documents define the intended product behavior and technical architecture. The API contract is defined in [`docs/openapi.yaml`](docs/openapi.yaml). Read [`docs/UI.md`](docs/UI.md) before implementing or changing client screens; it defines the screens, navigation, flows, states and display rules.
 
 ## Development principles
 
@@ -39,14 +39,15 @@ When a requested change affects requirements, API contracts, data models, or arc
 - Keep changes focused and reviewable.
 - Do not overwrite unrelated user changes.
 
-## Requirements, architecture and API contract governance
+## Requirements, architecture, API contract and UI governance
 
-- Treat `docs/SPEC.md`, `docs/ARCHITECTURE.md` and `docs/openapi.yaml` as authoritative.
+- Treat `docs/SPEC.md`, `docs/ARCHITECTURE.md`, `docs/openapi.yaml` and `docs/UI.md` as authoritative.
 - Do not modify these files during ordinary implementation tasks.
-- If implementation reveals a necessary change to requirements, architecture or the API contract, stop and explain the issue and proposed change.
+- If implementation reveals a necessary change to requirements, architecture, the API contract or the UI design, stop and explain the issue and proposed change.
 - Modify any of these documents only after I explicitly approve the proposed change.
 - When approved, update the relevant document before implementing the corresponding code change.
-- Never silently change requirements, architecture or the API contract to accommodate an implementation choice.
+- Never silently change requirements, architecture, the API contract or the UI design to accommodate an implementation choice.
+- `docs/UI.md` governs UI behavior (screens, navigation, flows, states and display rules). Visual styling that follows the existing look and feel is an implementation choice and does not need approval.
 - After changing `docs/openapi.yaml`, run `npm run generate:api` and commit the regenerated types with it.
 
 ## Explain as you go

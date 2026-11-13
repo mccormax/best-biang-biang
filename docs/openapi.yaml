@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Best Biang Bang API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Dish-first food discovery: search for a dish, see the restaurants serving it
     ranked by dish-specific rating, and submit reviews.
@@ -205,6 +205,27 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
 
+  /restaurants/{restaurant_id}:
+    get:
+      operationId: getRestaurant
+      tags: [Restaurants]
+      summary: Get a restaurant
+      parameters:
+        - $ref: '#/components/parameters/RestaurantId'
+      responses:
+        '200':
+          description: The restaurant.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Restaurant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+
   /offerings/{offering_id}:
     get:
       operationId: getOffering
@@ -241,6 +262,13 @@ components:
       in: path
       required: true
       description: Offering identifier.
+      schema:
+        $ref: '#/components/schemas/Id'
+    RestaurantId:
+      name: restaurant_id
+      in: path
+      required: true
+      description: Restaurant identifier.
       schema:
         $ref: '#/components/schemas/Id'
 
