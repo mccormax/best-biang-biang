@@ -1,19 +1,11 @@
 import express from 'express';
 import request from 'supertest';
-import type { Response } from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
-import { errorHandler } from '../src/middleware/errors.js';
+import { errorHandler, unhandledApiRequest } from '../src/middleware/errors.js';
+import { expectProblem } from './helpers.js';
 
 const app = createApp();
-
-/** Asserts an RFC 9457 Problem response with the given status. */
-function expectProblem(res: Response, status: number, title: string) {
-  expect(res.status).toBe(status);
-  expect(res.headers['content-type']).toMatch(/^application\/problem\+json/);
-  expect(res.body).toMatchObject({ title, status });
-  expect(typeof res.body.detail).toBe('string');
-}
 
 describe('API errors (Problem JSON)', () => {
   it('404 for a path that is not in the contract', async () => {
@@ -103,28 +95,18 @@ describe('request validation against docs/openapi.yaml', () => {
   });
 });
 
-describe('operations in the contract but not implemented yet', () => {
-  it.each([
-    ['GET', '/api/dishes'],
-    ['GET', '/api/dishes/1/offerings'],
-    ['GET', '/api/restaurants'],
-    ['GET', '/api/offerings/1'],
-  ])('%s %s responds 501', async (method, path) => {
-    const res = await request(app)[method.toLowerCase() as 'get'](path);
-    expectProblem(res, 501, 'Not Implemented');
-  });
+describe('operations in the contract but not implemented', () => {
+  it('respond 501', async () => {
+    // Every operation is implemented now, so simulate a request the
+    // validator matched to the contract but no route handled.
+    const unimplemented = express()
+      .use((req, _res, next) => {
+        Object.assign(req, { openapi: {} });
+        next();
+      })
+      .use(unhandledApiRequest);
 
-  it('POST a valid review responds 501', async () => {
-    const res = await request(app)
-      .post('/api/dishes/1/reviews')
-      .send({ restaurant_id: 1, score: 8.5, text: 'Great' });
-    expectProblem(res, 501, 'Not Implemented');
-  });
-
-  it('POST a valid restaurant responds 501', async () => {
-    const res = await request(app)
-      .post('/api/restaurants')
-      .send({ name: "Xi'an Taste", address: 'Kantstraße 12, 10623 Berlin' });
+    const res = await request(unimplemented).get('/api/coming-soon');
     expectProblem(res, 501, 'Not Implemented');
   });
 });

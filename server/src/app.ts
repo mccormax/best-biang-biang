@@ -2,7 +2,13 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import * as OpenApiValidator from 'express-openapi-validator';
 import { errorHandler, unhandledApiRequest } from './middleware/errors.js';
+import { seed } from './db/seed.js';
+import { createStore } from './repositories/store.js';
+import type { Store } from './repositories/store.js';
+import { dishesRouter } from './routes/dishes.js';
 import { healthRouter } from './routes/health.js';
+import { offeringsRouter } from './routes/offerings.js';
+import { restaurantsRouter } from './routes/restaurants.js';
 
 /** The API contract: the single source of truth for requests and responses. */
 export const apiSpecPath = fileURLToPath(
@@ -16,10 +22,13 @@ export interface AppOptions {
    * development and tests.
    */
   validateResponses?: boolean;
+  /** Where data is kept. Defaults to a fresh in-memory store of the seed data. */
+  store?: Store;
 }
 
 export function createApp({
   validateResponses = process.env.NODE_ENV !== 'production',
+  store = createStore(seed),
 }: AppOptions = {}) {
   const app = express();
 
@@ -36,6 +45,9 @@ export function createApp({
   );
 
   app.use('/api/health', healthRouter);
+  app.use('/api/dishes', dishesRouter(store));
+  app.use('/api/restaurants', restaurantsRouter(store));
+  app.use('/api/offerings', offeringsRouter(store));
 
   app.use('/api', unhandledApiRequest);
   app.use(errorHandler);
