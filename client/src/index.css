@@ -48,28 +48,21 @@ p {
   white-space: nowrap;
 }
 
-/* ---------- Home page layout ---------- */
+/* ---------- S1 Home ---------- */
 
 .home {
   min-height: 100vh;
   padding: 1.5rem;
-}
-
-.home__header {
-  width: 100%;
-  max-width: var(--content-width);
-  margin: 0 auto;
-}
-
-/* Before a dish is chosen: search sits in the middle of the screen. */
-.home--hero {
   display: flex;
   align-items: center;
   /* Sit slightly above true centre, which reads as centred. */
   padding-bottom: 20vh;
 }
 
-.home--hero .home__header {
+.home__header {
+  width: 100%;
+  max-width: var(--content-width);
+  margin: 0 auto;
   text-align: center;
 }
 
@@ -77,7 +70,12 @@ p {
   font-size: clamp(2.25rem, 6vw, 3.5rem);
   font-weight: 800;
   letter-spacing: -0.02em;
+}
+
+.home__title a,
+.site-title a {
   color: var(--color-accent);
+  text-decoration: none;
 }
 
 .home__tagline {
@@ -86,30 +84,120 @@ p {
   color: var(--color-muted);
 }
 
-/* After a dish is chosen: compact header with search, results below. */
-.home--results .home__header {
+/* ---------- Other screens: compact header, content below ---------- */
+
+.page {
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+
+.page__header,
+.page__main {
+  max-width: var(--content-width);
+  margin: 0 auto;
+}
+
+.page__header {
   display: flex;
   align-items: center;
   gap: 1.25rem;
+  min-height: 3rem;
   padding-bottom: 1.5rem;
   border-bottom: 1px solid var(--color-border);
 }
 
-.home--results .home__title {
+.site-title {
   flex-shrink: 0;
   font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
-.home--results .dish-search {
+.page__header .dish-search {
   flex: 1;
 }
 
+.page__header .dish-search__input {
+  padding-block: 0.65rem;
+  font-size: 1rem;
+}
+
 @media (max-width: 36rem) {
-  .home--results .home__header {
+  .page__header {
     flex-direction: column;
     align-items: stretch;
     gap: 0.75rem;
   }
+}
+
+/* ---------- Shared pieces ---------- */
+
+.message {
+  margin-top: 1.5rem;
+  color: var(--color-muted);
+}
+
+.message--error {
+  color: var(--color-accent);
+}
+
+.message .button {
+  margin-top: 0.75rem;
+}
+
+.notice {
+  margin: 1.5rem 0 0;
+  padding: 0.75rem 1rem;
+  font-weight: 600;
+  background: var(--color-accent-soft);
+  border-radius: var(--radius);
+}
+
+.button {
+  display: inline-block;
+  padding: 0.6rem 1.2rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  text-decoration: none;
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.button:hover {
+  filter: brightness(1.08);
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.6;
+  filter: none;
+}
+
+.button--quiet {
+  color: var(--color-accent);
+  background: transparent;
+  border-color: transparent;
+}
+
+.button:focus-visible,
+.offering__link:focus-visible,
+.back-link:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-top: 1.5rem;
+  color: var(--color-muted);
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--color-accent);
 }
 
 /* ---------- Dish search ---------- */
@@ -156,11 +244,6 @@ p {
   outline: none;
   border-color: var(--color-accent);
   box-shadow: 0 0 0 4px var(--color-accent-soft);
-}
-
-.home--results .dish-search__input {
-  padding-block: 0.65rem;
-  font-size: 1rem;
 }
 
 .dish-search__popup {
@@ -212,11 +295,10 @@ p {
   color: var(--color-muted);
 }
 
-/* ---------- Offerings ---------- */
+/* ---------- S2 Dish rankings ---------- */
 
-.offerings {
-  max-width: var(--content-width);
-  margin: 2rem auto 0;
+.offerings__header {
+  margin-top: 2rem;
 }
 
 .offerings__header h2 {
@@ -229,13 +311,8 @@ p {
   color: var(--color-muted);
 }
 
-.offerings__message {
-  margin-top: 1.5rem;
-  color: var(--color-muted);
-}
-
-.offerings__message--error {
-  color: var(--color-accent);
+.offerings__header .button {
+  margin-top: 1rem;
 }
 
 .offerings__list {
@@ -247,14 +324,29 @@ p {
   list-style: none;
 }
 
-.offering {
+.offering__link {
   display: flex;
   align-items: center;
   gap: 1rem;
   padding: 1rem 1.25rem;
+  color: inherit;
+  text-decoration: none;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.offering__link:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 2px 10px rgb(43 36 32 / 0.08);
+}
+
+.offering--highlighted .offering__link {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
 }
 
 .offering__rank {
@@ -291,7 +383,8 @@ p {
   text-align: right;
 }
 
-.offering__average {
+.offering__average,
+.details__average {
   font-size: 1.5rem;
   font-weight: 800;
   line-height: 1.1;
@@ -309,7 +402,236 @@ p {
   color: var(--color-muted);
 }
 
+.offering__chevron {
+  flex-shrink: 0;
+  font-size: 1.5rem;
+  color: var(--color-muted);
+}
+
 .offering--unrated .offering__rank {
   color: var(--color-muted);
   background: var(--color-bg);
+}
+
+/* ---------- S3 Offering details and S4 Write a review ---------- */
+
+.details__header {
+  margin-top: 0.75rem;
+}
+
+.details__header h2 {
+  font-size: 1.75rem;
+  letter-spacing: -0.01em;
+}
+
+.details__address {
+  color: var(--color-muted);
+}
+
+.details__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.reviews {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.review__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.review__score {
+  font-size: 1.125rem;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.review__text {
+  margin-top: 0.25rem;
+}
+
+/* ---------- Forms ---------- */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.form .message {
+  margin-top: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.field__label {
+  font-weight: 600;
+}
+
+.field__input {
+  width: 100%;
+  padding: 0.65rem 0.9rem;
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: calc(var(--radius) - 4px);
+}
+
+.field__input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
+}
+
+.field__input[aria-invalid='true'] {
+  border-color: var(--color-accent);
+}
+
+.field__input--score {
+  max-width: 8rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.field__textarea {
+  resize: vertical;
+}
+
+.field__hint {
+  align-self: flex-end;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.field__error {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ---------- D1 Choose a restaurant ---------- */
+
+.dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: 0;
+  color: inherit;
+  background: var(--color-surface);
+  border: none;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.dialog::backdrop {
+  background: rgb(43 36 32 / 0.4);
+}
+
+/* Fills the dialog, so a click on the <dialog> itself is outside the content. */
+.dialog__content {
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.dialog__header h2 {
+  font-size: 1.25rem;
+}
+
+.dialog__close {
+  width: 2.25rem;
+  height: 2.25rem;
+  font: inherit;
+  color: var(--color-muted);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.dialog__close:hover {
+  background: var(--color-bg);
+}
+
+.dialog .form {
+  margin-top: 0;
+}
+
+.restaurant-search .message {
+  margin: 0 0 0.75rem;
+}
+
+.restaurant-search__options {
+  max-height: min(20rem, 50vh);
+  margin: 0.5rem 0 0;
+  padding: 0.375rem;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.restaurant-search__option {
+  display: flex;
+  flex-direction: column;
+  padding: 0.6rem 0.9rem;
+  border-radius: calc(var(--radius) - 6px);
+  cursor: pointer;
+}
+
+.restaurant-search__option.is-active {
+  background: var(--color-accent-soft);
+}
+
+.restaurant-search__name {
+  font-weight: 600;
+}
+
+.restaurant-search__name mark {
+  color: inherit;
+  background: var(--color-highlight);
+  border-radius: 3px;
+}
+
+.restaurant-search__address {
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.restaurant-search__option--add {
+  font-weight: 600;
+  color: var(--color-accent);
 }

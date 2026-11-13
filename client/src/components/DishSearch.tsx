@@ -3,12 +3,14 @@ import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 import type { AsyncState } from '../types/async';
 import type { Dish } from '../types/api';
 import { findMatch } from '../utils/findMatch';
-import type { MatchRange } from '../utils/findMatch';
+import { Highlight } from './Highlight';
 
 interface DishSearchProps {
   dishes: Dish[];
   status: AsyncState<unknown>['status'];
   onSelect: (dish: Dish) => void;
+  /** Name of the dish already chosen, shown in the box (on S2). */
+  selectedName?: string;
 }
 
 /**
@@ -16,13 +18,18 @@ interface DishSearchProps {
  * Follows the WAI-ARIA combobox pattern: arrow keys move the highlight,
  * Enter chooses it, Escape closes the list.
  */
-export function DishSearch({ dishes, status, onSelect }: DishSearchProps) {
+export function DishSearch({
+  dishes,
+  status,
+  onSelect,
+  selectedName,
+}: DishSearchProps) {
   const inputId = useId();
   const listboxId = useId();
   const listRef = useRef<HTMLUListElement>(null);
 
-  const [query, setQuery] = useState('');
-  const [chosenName, setChosenName] = useState<string | null>(null);
+  const [query, setQuery] = useState(selectedName ?? '');
+  const [chosenName, setChosenName] = useState(selectedName ?? null);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
 
@@ -173,16 +180,5 @@ export function DishSearch({ dishes, status, onSelect }: DishSearchProps) {
         </p>
       )}
     </div>
-  );
-}
-
-function Highlight({ text, match }: { text: string; match: MatchRange }) {
-  if (match.start === match.end) return text;
-  return (
-    <>
-      {text.slice(0, match.start)}
-      <mark>{text.slice(match.start, match.end)}</mark>
-      {text.slice(match.end)}
-    </>
   );
 }

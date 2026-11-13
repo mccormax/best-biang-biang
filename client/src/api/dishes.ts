@@ -1,35 +1,28 @@
-import type { Dish, OfferingSummary } from '../types/api';
-import { mockDishList, mockOfferingListsByDishId } from './mockData';
-
-// TEMPORARY: these functions return sample data until the backend endpoints
-// exist. When they do, replace the bodies with fetch calls to the operations
-// in docs/openapi.yaml; callers won't change. The sample data has the exact
-// response shapes, so only the transport changes.
-
-/** Simulated network latency, so loading states are visible during development. */
-const MOCK_DELAY_MS = 300;
-
-function withDelay<T>(value: T): Promise<T> {
-  return new Promise((resolve) =>
-    setTimeout(() => resolve(value), MOCK_DELAY_MS),
-  );
-}
+import type {
+  Dish,
+  DishList,
+  OfferingSummary,
+  OfferingSummaryList,
+} from '../types/api';
+import { request } from './http';
 
 /**
  * All dishes (`listDishes` without `q`). The list is small, so the client
- * filters it locally.
+ * loads it once and filters it locally (ARCHITECTURE §3).
  */
 export async function getDishes(): Promise<Dish[]> {
-  const { items } = await withDelay(mockDishList);
-  return items;
+  const { data } = await request<DishList>('/dishes');
+  return data.items;
 }
 
 /** Offerings for a dish (`listDishOfferings`), already ranked by the server. */
 export async function getDishOfferings(
   dishId: number,
+  signal?: AbortSignal,
 ): Promise<OfferingSummary[]> {
-  const { items } = await withDelay(
-    mockOfferingListsByDishId[dishId] ?? { items: [] },
+  const { data } = await request<OfferingSummaryList>(
+    `/dishes/${dishId}/offerings`,
+    { signal },
   );
-  return items;
+  return data.items;
 }

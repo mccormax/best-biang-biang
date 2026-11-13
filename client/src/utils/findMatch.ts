@@ -5,19 +5,30 @@ export interface MatchRange {
   end: number;
 }
 
-/** Lower-cases a character and strips accents, so "Ö" compares equal to "o". */
+/**
+ * Normalizes one character under the text matching rules (SPEC FR-7): case
+ * and accents are ignored, "ß" becomes "ss", and punctuation and whitespace
+ * disappear. So "Ö" becomes "o" and "-" becomes "". The server applies the
+ * same rules to whole strings (server/src/services/text.ts).
+ */
 function fold(char: string): string {
-  return char.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  return char
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/ß/g, 'ss')
+    .replace(/[^\p{L}\p{N}]/gu, '');
 }
 
 /**
- * Finds `query` anywhere in `text`, ignoring case and accents.
+ * Finds `query` anywhere in `text` under the text matching rules (FR-7).
  *
  * Returns the matched range in the original `text` (for highlighting), an
- * empty range for a blank query (everything matches), or null for no match.
+ * empty range for a query with no letters or digits (everything matches), or
+ * null for no match.
  */
 export function findMatch(text: string, query: string): MatchRange | null {
-  const needle = Array.from(query.trim(), fold).join('');
+  const needle = Array.from(query, fold).join('');
   if (needle === '') return { start: 0, end: 0 };
 
   // Fold the text one character at a time, remembering where each folded

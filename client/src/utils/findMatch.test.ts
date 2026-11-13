@@ -19,9 +19,38 @@ describe('findMatch', () => {
     expect(findMatch('Pho Bo', '  pho ')).toEqual({ start: 0, end: 3 });
   });
 
-  it('treats a blank query as matching everything', () => {
+  it('treats a query without letters or digits as matching everything', () => {
     expect(findMatch('Lahmacun', '')).toEqual({ start: 0, end: 0 });
     expect(findMatch('Lahmacun', '   ')).toEqual({ start: 0, end: 0 });
+    expect(findMatch('Lahmacun', ' - ')).toEqual({ start: 0, end: 0 });
+  });
+
+  it('ignores punctuation and whitespace (FR-7)', () => {
+    expect(findMatch("Xi'an Taste", 'xian')).toEqual({ start: 0, end: 5 });
+    expect(findMatch('Brücken-Imbiss', 'brucken imbiss')).toEqual({
+      start: 0,
+      end: 14,
+    });
+    expect(findMatch('Biang Biang Noodles', 'biangbiang')).toEqual({
+      start: 0,
+      end: 11,
+    });
+  });
+
+  it('treats "ß" as "ss" (FR-7)', () => {
+    expect(findMatch('Kantstraße 88', 'strasse')).toEqual({
+      start: 4,
+      end: 10,
+    });
+    expect(findMatch('Kantstrasse 88', 'straße')).toEqual({
+      start: 4,
+      end: 11,
+    });
+  });
+
+  it('highlights the whole "ß" when the match ends in its first "s"', () => {
+    // "ß" folds to two characters, so a match can end halfway through it.
+    expect(findMatch('Straße', 'stras')).toEqual({ start: 0, end: 5 });
   });
 
   it('returns null when there is no match', () => {

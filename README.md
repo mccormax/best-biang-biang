@@ -8,7 +8,7 @@ A dish-first food discovery service: find the best version of a particular dish,
 - Progress log: [docs/PROGRESS.md](docs/PROGRESS.md)
 - Instructions for AI coding agents: [CLAUDE.md](CLAUDE.md)
 
-> **Status:** early prototype. The home page has a working dish search UI backed by **sample data** in `client/src/api/mockData.ts`; the API contract is defined in `docs/openapi.yaml`, but the dish endpoints are not implemented yet (they respond `501 Not Implemented`). Only the health check is live.
+> **Status:** early prototype. All screens in `docs/UI.md` work against the real API: search for a dish, see ranked restaurants and their reviews, and review a dish at a restaurant (finding or adding the restaurant first). The server keeps data **in memory**, seeded from `server/src/db/seed.ts`, so restarting it resets everything; SQLite persistence (ARCHITECTURE ADR-001) comes later.
 
 ## Repository layout
 
