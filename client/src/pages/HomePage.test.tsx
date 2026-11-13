@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDishes, getDishOfferings } from '../api/dishes';
-import type { Dish, DishOffering } from '../types/dish';
+import type { Dish, OfferingSummary } from '../types/api';
 import { HomePage } from './HomePage';
 
 vi.mock('../api/dishes', () => ({
@@ -11,10 +11,10 @@ vi.mock('../api/dishes', () => ({
 
 const dishes: Dish[] = [
   { id: 1, name: 'Biang Biang Noodles', description: 'Hand-pulled noodles' },
-  { id: 2, name: 'Lahmacun', description: null },
+  { id: 2, name: 'Lahmacun' },
 ];
 
-const offerings: DishOffering[] = [
+const offerings: OfferingSummary[] = [
   {
     id: 10,
     restaurant: {
@@ -22,20 +22,20 @@ const offerings: DishOffering[] = [
       name: 'Spree Hand-Pull Kitchen',
       address: 'Kantstraße 88',
     },
-    averageScore: 8.9,
-    reviewCount: 14,
+    average_score: 8.9,
+    review_count: 14,
   },
   {
     id: 11,
-    restaurant: { id: 2, name: 'Silk Road Canteen', address: null },
-    averageScore: 8,
-    reviewCount: 1,
+    restaurant: { id: 2, name: 'Silk Road Canteen' },
+    average_score: 8,
+    review_count: 1,
   },
   {
     id: 12,
-    restaurant: { id: 3, name: 'Wedding Pho Corner', address: null },
-    averageScore: null,
-    reviewCount: 0,
+    restaurant: { id: 3, name: 'Wedding Pho Corner' },
+    average_score: null,
+    review_count: 0,
   },
 ];
 
@@ -116,7 +116,7 @@ describe('HomePage', () => {
   });
 
   it('ignores a slow response for a dish the user has moved away from', async () => {
-    let resolveFirst: (value: DishOffering[]) => void = () => {};
+    let resolveFirst: (value: OfferingSummary[]) => void = () => {};
     vi.mocked(getDishOfferings)
       .mockReturnValueOnce(new Promise((resolve) => (resolveFirst = resolve)))
       .mockResolvedValueOnce([]);

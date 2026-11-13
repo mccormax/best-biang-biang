@@ -1,0 +1,13 @@
+# Redocly CLI configuration: lints docs/openapi.yaml (npm run lint:api).
+apis:
+  main:
+    root: docs/openapi.yaml
+
+extends:
+  - recommended
+
+rules:
+  # No authentication in the MVP (docs/ARCHITECTURE.md ADR-003).
+  security-defined: off
+  # Private project; no license has been chosen.
+  info-license: off

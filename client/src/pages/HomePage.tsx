@@ -3,14 +3,14 @@ import { getDishes, getDishOfferings } from '../api/dishes';
 import { DishSearch } from '../components/DishSearch';
 import { OfferingList } from '../components/OfferingList';
 import type { AsyncState } from '../types/async';
-import type { Dish, DishOffering } from '../types/dish';
+import type { Dish, OfferingSummary } from '../types/api';
 
 export function HomePage() {
   const [dishes, setDishes] = useState<AsyncState<Dish[]>>({
     status: 'loading',
   });
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
-  const [offerings, setOfferings] = useState<AsyncState<DishOffering[]>>({
+  const [offerings, setOfferings] = useState<AsyncState<OfferingSummary[]>>({
     status: 'loading',
   });
   // Ignores responses for a dish the user has since moved away from.

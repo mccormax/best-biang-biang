@@ -1,0 +1,368 @@
+openapi: 3.1.0
+
+info:
+  title: Best Biang Bang API
+  version: 0.1.0
+  description: |
+    Dish-first food discovery: search for a dish, see the restaurants serving it
+    ranked by dish-specific rating, and submit reviews.
+
+    This file is the single source of truth for the API contract. See
+    `docs/ARCHITECTURE.md` §6 for the conventions it follows (Zalando RESTful
+    API Guidelines) and ADR-006 for deliberate deviations.
+  contact:
+    name: Best Biang Bang
+    url: https://github.com/mccormax/best-biang-biang
+  x-api-id: d1c497f3-5eae-4c2b-aa24-d82945edf7fa
+  x-audience: component-internal
+
+servers:
+  - url: /api
+    description: Same origin as the frontend (proxied by Vite in development)
+
+tags:
+  - name: Health
+    description: Service status
+  - name: Dishes
+    description: Dish search and ranked offerings
+  - name: Offerings
+    description: A dish as served by a particular restaurant, and its reviews
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [Health]
+      summary: Check that the API is running
+      description: Returns `204 No Content` when the API is able to serve requests.
+      responses:
+        '204':
+          description: The API is running.
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /dishes:
+    get:
+      operationId: listDishes
+      tags: [Dishes]
+      summary: Search dishes by name
+      description: |
+        Returns dishes whose name contains `q`, ignoring case. Without `q`, returns
+        all dishes. Dishes are ordered by name.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Text to search for anywhere in the dish name.
+          schema:
+            type: string
+            maxLength: 100
+          example: noodles
+      responses:
+        '200':
+          description: Matching dishes (possibly none).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DishList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /dishes/{dish_id}/offerings:
+    get:
+      operationId: listDishOfferings
+      tags: [Dishes]
+      summary: List ranked offerings for a dish
+      description: |
+        Returns the restaurants serving the dish, ranked by:
+
+        1. average score, highest first;
+        2. review count, highest first;
+        3. restaurant name, alphabetically.
+
+        Offerings without reviews (`average_score: null`) come after all rated
+        offerings.
+      parameters:
+        - $ref: '#/components/parameters/DishId'
+      responses:
+        '200':
+          description: Ranked offerings (possibly none).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingSummaryList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /offerings/{offering_id}:
+    get:
+      operationId: getOffering
+      tags: [Offerings]
+      summary: Get an offering with its reviews
+      description: Reviews are ordered newest first.
+      parameters:
+        - $ref: '#/components/parameters/OfferingId'
+      responses:
+        '200':
+          description: The offering.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Offering'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /offerings/{offering_id}/reviews:
+    post:
+      operationId: createReview
+      tags: [Offerings]
+      summary: Submit a review for an offering
+      parameters:
+        - $ref: '#/components/parameters/OfferingId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      responses:
+        '201':
+          description: The review was created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+
+components:
+  parameters:
+    DishId:
+      name: dish_id
+      in: path
+      required: true
+      description: Dish identifier.
+      schema:
+        $ref: '#/components/schemas/Id'
+    OfferingId:
+      name: offering_id
+      in: path
+      required: true
+      description: Offering identifier.
+      schema:
+        $ref: '#/components/schemas/Id'
+
+  responses:
+    BadRequest:
+      description: The request is malformed or violates the contract.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            title: Bad Request
+            status: 400
+            detail: request/body/score must be <= 10
+    NotFound:
+      description: The requested resource does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            title: Not Found
+            status: 404
+            detail: Offering 42 does not exist.
+    Problem:
+      description: Any other error, for example an unexpected server error.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            title: Internal Server Error
+            status: 500
+            detail: An unexpected error occurred.
+
+  schemas:
+    Id:
+      type: integer
+      format: int64
+      minimum: 1
+      example: 1
+
+    Dish:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          example: Biang Biang Noodles
+        description:
+          type: string
+          description: Short description. Omitted when not available.
+          example: Wide hand-pulled Shaanxi noodles with chili oil.
+
+    DishList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dish'
+
+    Restaurant:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          type: string
+          example: Spree Hand-Pull Kitchen
+        address:
+          type: string
+          description: Street address. Omitted when not available.
+          example: Kantstraße 88, 10627 Berlin
+
+    AverageScore:
+      description: Mean of all review scores, or `null` if there are no reviews yet.
+      type: [number, 'null']
+      format: double
+      minimum: 0
+      maximum: 10
+      example: 8.7
+
+    ReviewCount:
+      type: integer
+      format: int32
+      minimum: 0
+      example: 12
+
+    OfferingSummary:
+      description: A dish served by a restaurant, with its dish-specific rating.
+      type: object
+      required: [id, restaurant, average_score, review_count]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        restaurant:
+          $ref: '#/components/schemas/Restaurant'
+        average_score:
+          $ref: '#/components/schemas/AverageScore'
+        review_count:
+          $ref: '#/components/schemas/ReviewCount'
+
+    OfferingSummaryList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          description: Offerings in ranked order (see `listDishOfferings`).
+          type: array
+          items:
+            $ref: '#/components/schemas/OfferingSummary'
+
+    Offering:
+      description: An offering with its dish, restaurant and reviews.
+      type: object
+      required: [id, dish, restaurant, average_score, review_count, reviews]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        dish:
+          $ref: '#/components/schemas/Dish'
+        restaurant:
+          $ref: '#/components/schemas/Restaurant'
+        average_score:
+          $ref: '#/components/schemas/AverageScore'
+        review_count:
+          $ref: '#/components/schemas/ReviewCount'
+        reviews:
+          description: Reviews, newest first.
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+
+    Score:
+      description: Score from 0 to 10 inclusive, with at most one decimal place.
+      type: number
+      format: double
+      minimum: 0
+      maximum: 10
+      example: 8.5
+
+    ReviewText:
+      description: Optional written review.
+      type: string
+      maxLength: 2000
+      example: Excellent texture and depth of flavor.
+
+    ReviewInput:
+      type: object
+      required: [score]
+      properties:
+        score:
+          $ref: '#/components/schemas/Score'
+        text:
+          $ref: '#/components/schemas/ReviewText'
+
+    Review:
+      type: object
+      required: [id, score, created_at]
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        score:
+          $ref: '#/components/schemas/Score'
+        text:
+          $ref: '#/components/schemas/ReviewText'
+        created_at:
+          description: When the review was submitted (RFC 3339, UTC).
+          type: string
+          format: date-time
+          example: '2026-11-13T09:30:00Z'
+
+    Problem:
+      description: Error details as defined by RFC 9457 (Problem Details for HTTP APIs).
+      type: object
+      properties:
+        type:
+          description: URI identifying the problem type. Absent means `about:blank`.
+          type: string
+          format: uri-reference
+        title:
+          description: Short summary of the problem type; for `about:blank`, the HTTP reason phrase.
+          type: string
+          example: Bad Request
+        status:
+          description: Advisory copy of the HTTP status code.
+          type: integer
+          format: int32
+          minimum: 100
+          maximum: 599
+          example: 400
+        detail:
+          description: Explanation specific to this occurrence of the problem.
+          type: string
+        instance:
+          description: URI reference identifying this occurrence of the problem.
+          type: string
+          format: uri-reference

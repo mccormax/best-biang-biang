@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { Dish } from '../types/dish';
+import type { Dish } from '../types/api';
 import { DishSearch } from './DishSearch';
 
 const dishes: Dish[] = [
   { id: 1, name: 'Biang Biang Noodles', description: 'Hand-pulled noodles' },
   { id: 2, name: 'Dan Dan Noodles', description: 'Spicy Sichuan noodles' },
-  { id: 3, name: 'Döner Kebab', description: null },
+  { id: 3, name: 'Döner Kebab' },
   { id: 4, name: 'Pho Bo', description: 'Beef noodle soup' },
 ];
 

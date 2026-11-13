@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 import type { AsyncState } from '../types/async';
-import type { Dish } from '../types/dish';
+import type { Dish } from '../types/api';
 import { findMatch } from '../utils/findMatch';
 import type { MatchRange } from '../utils/findMatch';
 

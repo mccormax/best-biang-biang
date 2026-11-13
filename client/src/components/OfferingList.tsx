@@ -1,9 +1,9 @@
 import type { AsyncState } from '../types/async';
-import type { Dish, DishOffering } from '../types/dish';
+import type { Dish, OfferingSummary } from '../types/api';
 
 interface OfferingListProps {
   dish: Dish;
-  offerings: AsyncState<DishOffering[]>;
+  offerings: AsyncState<OfferingSummary[]>;
 }
 
 /** Restaurants serving a dish, in the ranked order the API returns them. */
@@ -59,10 +59,14 @@ function OfferingRow({
   offering,
   rank,
 }: {
-  offering: DishOffering;
+  offering: OfferingSummary;
   rank: number;
 }) {
-  const { restaurant, averageScore, reviewCount } = offering;
+  const {
+    restaurant,
+    average_score: averageScore,
+    review_count: reviewCount,
+  } = offering;
   const rated = averageScore !== null;
 
   return (
