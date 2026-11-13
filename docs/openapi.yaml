@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Best Biang Bang API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Dish-first food discovery: search for a dish, see the restaurants serving it
     ranked by dish-specific rating, and submit reviews.
@@ -24,7 +24,9 @@ tags:
   - name: Health
     description: Service status
   - name: Dishes
-    description: Dish search and ranked offerings
+    description: Dish search, ranked offerings and review submission
+  - name: Restaurants
+    description: Restaurant search and creation
   - name: Offerings
     description: A dish as served by a particular restaurant, and its reviews
 
@@ -47,8 +49,12 @@ paths:
       tags: [Dishes]
       summary: Search dishes by name
       description: |
-        Returns dishes whose name contains `q`, ignoring case. Without `q`, returns
-        all dishes. Dishes are ordered by name.
+        Returns dishes whose name contains `q` under the text matching rules
+        (`docs/SPEC.md` FR-7: case, accents, punctuation and whitespace are
+        ignored). Without `q`, returns all dishes. Dishes are ordered by name.
+
+        The MVP client calls this without `q` and filters locally; `q` is
+        provided for when the dish list grows.
       parameters:
         - name: q
           in: query
@@ -78,7 +84,7 @@ paths:
       description: |
         Returns the restaurants serving the dish, ranked by:
 
-        1. average score, highest first;
+        1. average score (rounded to one decimal place, as returned), highest first;
         2. review count, highest first;
         3. restaurant name, alphabetically.
 
@@ -100,6 +106,105 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
 
+  /dishes/{dish_id}/reviews:
+    post:
+      operationId: createReview
+      tags: [Dishes]
+      summary: Review a dish at a restaurant
+      description: |
+        Creates a review of the dish at the restaurant given by `restaurant_id`.
+        If the restaurant does not yet offer the dish, the offering is created
+        together with the review: both are created, or neither is.
+
+        Returns `400` if `restaurant_id` does not identify an existing
+        restaurant, and `404` if the dish does not exist.
+      parameters:
+        - $ref: '#/components/parameters/DishId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewInput'
+      responses:
+        '201':
+          description: The review was created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Problem'
+
+  /restaurants:
+    get:
+      operationId: listRestaurants
+      tags: [Restaurants]
+      summary: Search restaurants by name
+      description: |
+        Returns restaurants whose name contains `q` under the text matching
+        rules (`docs/SPEC.md` FR-7). Without `q`, returns all restaurants.
+        Restaurants are ordered by name.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Text to search for anywhere in the restaurant name.
+          schema:
+            type: string
+            maxLength: 100
+          example: xian
+      responses:
+        '200':
+          description: Matching restaurants (possibly none).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestaurantList'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createRestaurant
+      tags: [Restaurants]
+      summary: Add a restaurant, or find the existing one
+      description: |
+        Get-or-create. If a restaurant with the same name and address already
+        exists under the text matching rules (`docs/SPEC.md` FR-7), it is
+        returned unchanged with `200`. Otherwise a new restaurant is created
+        and returned with `201`.
+
+        The name and address must each contain at least one letter or digit;
+        this is checked in server code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestaurantInput'
+      responses:
+        '200':
+          description: A matching restaurant already exists; it is returned unchanged.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Restaurant'
+        '201':
+          description: The restaurant was created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Restaurant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        default:
+          $ref: '#/components/responses/Problem'
+
   /offerings/{offering_id}:
     get:
       operationId: getOffering
@@ -115,33 +220,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Offering'
-        '400':
-          $ref: '#/components/responses/BadRequest'
-        '404':
-          $ref: '#/components/responses/NotFound'
-        default:
-          $ref: '#/components/responses/Problem'
-
-  /offerings/{offering_id}/reviews:
-    post:
-      operationId: createReview
-      tags: [Offerings]
-      summary: Submit a review for an offering
-      parameters:
-        - $ref: '#/components/parameters/OfferingId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ReviewInput'
-      responses:
-        '201':
-          description: The review was created.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Review'
         '400':
           $ref: '#/components/responses/BadRequest'
         '404':
@@ -239,11 +317,40 @@ components:
           example: Spree Hand-Pull Kitchen
         address:
           type: string
-          description: Street address. Omitted when not available.
+          description: |
+            Street address. Always present for restaurants added through the
+            API; may be omitted for seeded restaurants.
           example: Kantstraße 88, 10627 Berlin
 
+    RestaurantList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Restaurant'
+
+    RestaurantInput:
+      type: object
+      required: [name, address]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Xi'an Taste
+        address:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Kantstraße 12, 10623 Berlin
+
     AverageScore:
-      description: Mean of all review scores, or `null` if there are no reviews yet.
+      description: |
+        Mean of all review scores, rounded half up to one decimal place (for
+        example, 8.65 becomes 8.7), or `null` if there are no reviews yet.
+        Clients should display it with one decimal place (8.0, not 8).
       type: [number, 'null']
       format: double
       minimum: 0
@@ -317,8 +424,10 @@ components:
 
     ReviewInput:
       type: object
-      required: [score]
+      required: [restaurant_id, score]
       properties:
+        restaurant_id:
+          $ref: '#/components/schemas/Id'
         score:
           $ref: '#/components/schemas/Score'
         text:

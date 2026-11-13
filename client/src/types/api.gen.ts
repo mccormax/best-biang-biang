@@ -31,8 +31,12 @@ export interface paths {
         };
         /**
          * Search dishes by name
-         * @description Returns dishes whose name contains `q`, ignoring case. Without `q`, returns
-         *     all dishes. Dishes are ordered by name.
+         * @description Returns dishes whose name contains `q` under the text matching rules
+         *     (`docs/SPEC.md` FR-7: case, accents, punctuation and whitespace are
+         *     ignored). Without `q`, returns all dishes. Dishes are ordered by name.
+         *
+         *     The MVP client calls this without `q` and filters locally; `q` is
+         *     provided for when the dish list grows.
          */
         get: operations["listDishes"];
         put?: never;
@@ -54,7 +58,7 @@ export interface paths {
          * List ranked offerings for a dish
          * @description Returns the restaurants serving the dish, ranked by:
          *
-         *     1. average score, highest first;
+         *     1. average score (rounded to one decimal place, as returned), highest first;
          *     2. review count, highest first;
          *     3. restaurant name, alphabetically.
          *
@@ -64,6 +68,63 @@ export interface paths {
         get: operations["listDishOfferings"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/dishes/{dish_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review a dish at a restaurant
+         * @description Creates a review of the dish at the restaurant given by `restaurant_id`.
+         *     If the restaurant does not yet offer the dish, the offering is created
+         *     together with the review: both are created, or neither is.
+         *
+         *     Returns `400` if `restaurant_id` does not identify an existing
+         *     restaurant, and `404` if the dish does not exist.
+         */
+        post: operations["createReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/restaurants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search restaurants by name
+         * @description Returns restaurants whose name contains `q` under the text matching
+         *     rules (`docs/SPEC.md` FR-7). Without `q`, returns all restaurants.
+         *     Restaurants are ordered by name.
+         */
+        get: operations["listRestaurants"];
+        put?: never;
+        /**
+         * Add a restaurant, or find the existing one
+         * @description Get-or-create. If a restaurant with the same name and address already
+         *     exists under the text matching rules (`docs/SPEC.md` FR-7), it is
+         *     returned unchanged with `200`. Otherwise a new restaurant is created
+         *     and returned with `201`.
+         *
+         *     The name and address must each contain at least one letter or digit;
+         *     this is checked in server code.
+         */
+        post: operations["createRestaurant"];
         delete?: never;
         options?: never;
         head?: never;
@@ -84,23 +145,6 @@ export interface paths {
         get: operations["getOffering"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/offerings/{offering_id}/reviews": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Submit a review for an offering */
-        post: operations["createReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -134,14 +178,26 @@ export interface components {
             /** @example Spree Hand-Pull Kitchen */
             name: string;
             /**
-             * @description Street address. Omitted when not available.
+             * @description Street address. Always present for restaurants added through the
+             *     API; may be omitted for seeded restaurants.
              * @example Kantstraße 88, 10627 Berlin
              */
             address?: string;
         };
+        RestaurantList: {
+            items: components["schemas"]["Restaurant"][];
+        };
+        RestaurantInput: {
+            /** @example Xi'an Taste */
+            name: string;
+            /** @example Kantstraße 12, 10623 Berlin */
+            address: string;
+        };
         /**
          * Format: double
-         * @description Mean of all review scores, or `null` if there are no reviews yet.
+         * @description Mean of all review scores, rounded half up to one decimal place (for
+         *     example, 8.65 becomes 8.7), or `null` if there are no reviews yet.
+         *     Clients should display it with one decimal place (8.0, not 8).
          * @example 8.7
          */
         AverageScore: number | null;
@@ -183,6 +239,7 @@ export interface components {
          */
         ReviewText: string;
         ReviewInput: {
+            restaurant_id: components["schemas"]["Id"];
             score: components["schemas"]["Score"];
             text?: components["schemas"]["ReviewText"];
         };
@@ -359,6 +416,99 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    createReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Dish identifier. */
+                dish_id: components["parameters"]["DishId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewInput"];
+            };
+        };
+        responses: {
+            /** @description The review was created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    listRestaurants: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Text to search for anywhere in the restaurant name.
+                 * @example xian
+                 */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Matching restaurants (possibly none). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RestaurantList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    createRestaurant: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestaurantInput"];
+            };
+        };
+        responses: {
+            /** @description A matching restaurant already exists; it is returned unchanged. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Restaurant"];
+                };
+            };
+            /** @description The restaurant was created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Restaurant"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            default: components["responses"]["Problem"];
+        };
+    };
     getOffering: {
         parameters: {
             query?: never;
@@ -378,36 +528,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Offering"];
-                };
-            };
-            400: components["responses"]["BadRequest"];
-            404: components["responses"]["NotFound"];
-            default: components["responses"]["Problem"];
-        };
-    };
-    createReview: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Offering identifier. */
-                offering_id: components["parameters"]["OfferingId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewInput"];
-            };
-        };
-        responses: {
-            /** @description The review was created. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Review"];
                 };
             };
             400: components["responses"]["BadRequest"];

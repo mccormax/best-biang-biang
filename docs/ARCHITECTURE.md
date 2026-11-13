@@ -1,7 +1,7 @@
 # Best Biang Bang — Architecture
 
-**Version:** 0.1  
-**Status:** Initial MVP architecture
+**Version:** 0.2  
+**Status:** MVP architecture
 
 ## 1. Architectural Goals
 
@@ -51,9 +51,9 @@ SQLite database
 
 ### Frontend responsibilities
 
-- Render dish search and results.
-- Display rankings and offering details.
-- Collect and submit reviews.
+- Render dish search and results. The MVP dish list is small, so the client loads all dishes once and filters them locally as the user types, using the text matching rules (SPEC FR-7).
+- Display rankings and offering details, formatting scores with one decimal place.
+- Collect and submit reviews, including finding or adding the restaurant.
 - Handle loading, empty, and error states.
 - Communicate with the backend through HTTP.
 
@@ -61,7 +61,7 @@ SQLite database
 
 - Expose REST endpoints.
 - Validate requests and return structured errors.
-- Implement ranking and review business logic.
+- Implement ranking, review and restaurant duplicate-detection business logic.
 - Read and write application data.
 - Persist data in SQLite.
 
@@ -176,10 +176,14 @@ The API follows the [Zalando RESTful API Guidelines](https://opensource.zalando.
 | `GET /health` | Liveness check | `204` no body | — |
 | `GET /dishes?q=` | Search dishes by name (case-insensitive, partial). Without `q`, returns all dishes. | `200` `{ items: Dish[] }` | `400` |
 | `GET /dishes/{dish_id}/offerings` | Ranked offerings for a dish | `200` `{ items: OfferingSummary[] }` | `400`, `404` |
+| `POST /dishes/{dish_id}/reviews` | Review the dish at the restaurant given by `restaurant_id` in the body, creating the offering if needed | `201` `Review` | `400`, `404` |
+| `GET /restaurants?q=` | Search restaurants by name. Without `q`, returns all restaurants. | `200` `{ items: Restaurant[] }` | `400` |
+| `POST /restaurants` | Add a restaurant, or return the existing match | `201` `Restaurant` (created), `200` `Restaurant` (existing) | `400` |
 | `GET /offerings/{offering_id}` | An offering with its dish, restaurant and reviews | `200` `Offering` | `400`, `404` |
-| `POST /offerings/{offering_id}/reviews` | Submit a review | `201` `Review` | `400`, `404` |
 
-Offerings are ranked by average score (highest first), then review count (highest first), then restaurant name (alphabetical). Offerings without reviews come last.
+Offerings are ranked by average score rounded to one decimal place (highest first), then review count (highest first), then restaurant name (alphabetical). Offerings without reviews come last. The API returns the rounded average, so the order always matches the scores clients display.
+
+Search (`q`) and restaurant duplicate detection use the text matching rules in SPEC FR-7. `POST /restaurants` is get-or-create (ADR-008), and `POST /dishes/{dish_id}/reviews` creates the review and, if needed, the offering in one transaction (ADR-007).
 
 Example offering summary:
 
@@ -217,7 +221,7 @@ Errors use **Problem JSON** ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457))
 
 Status codes used:
 
-- `400 Bad Request`: malformed JSON or data that violates the contract or validation rules
+- `400 Bad Request`: malformed JSON or data that violates the contract or validation rules, including a request body that refers to a resource that does not exist (such as an unknown `restaurant_id`)
 - `404 Not Found`: unknown path, or the requested resource does not exist
 - `405 Method Not Allowed`: known path, unsupported method
 - `500 Internal Server Error`: unexpected server error
@@ -229,16 +233,19 @@ The frontend should display useful messages without exposing internal server det
 
 ### Unit tests
 
-- Rating average calculation
-- Ranking and tie-breaking
+- Rating average calculation and rounding
+- Ranking and tie-breaking on rounded averages
+- Text normalization and matching (SPEC FR-7 examples)
 - Score validation
 - Review input validation
 
 ### Integration tests
 
-- Dish search against SQLite
+- Dish and restaurant search against SQLite
 - Retrieving ranked offerings
-- Submitting and persisting a review
+- Submitting and persisting a review, for an existing offering and for a new one
+- No offering is left behind when review creation fails
+- Adding a restaurant, and receiving the existing restaurant for a duplicate
 - Structured API errors
 
 ### Contract tests
@@ -310,3 +317,21 @@ Tests should use an isolated test database rather than the development database.
 - **`/api` base path.** Zalando recommends against an `/api` base path. It is kept because it lets the Vite development proxy, and a production deployment on one domain, route API requests separately from the frontend.
 - **No pagination yet.** Collections are small in the MVP. The `{ "items": [...] }` wrapper allows pagination to be added later without a breaking change.
 - **Reduced API metadata.** The contact information has no `email`, since the API is not published to an API portal or supported by a team mailbox.
+
+### ADR-007: Reviews target a dish at a restaurant
+
+**Decision:** Submit reviews with `POST /dishes/{dish_id}/reviews` and a required `restaurant_id` in the body. If the restaurant does not yet offer the dish, the server creates the offering and the review in one transaction.
+
+**Rationale:** Users think of a review as "this dish at this restaurant". An offering is the pairing of the two, so it is created when that pairing is first reviewed. One call keeps the operation atomic, and the client never has to manage half-finished states.
+
+**Alternatives considered:** Keeping `POST /offerings/{offering_id}/reviews` and adding `POST /offerings` was rejected: reviewing a new pairing would take two calls, and a failure between them would leave an offering with no review.
+
+### ADR-008: Get-or-create restaurants with normalized matching
+
+**Decision:** `POST /restaurants` returns an existing restaurant (`200`) when its name and address match under the text matching rules (SPEC FR-7), and creates one (`201`) otherwise. The same normalization is used for all search.
+
+**Rationale:** Anonymous users will try to add restaurants that already exist. Detecting duplicates on the server, using name and address as a secondary key, keeps one listing per restaurant without making the client handle a conflict. This is the secondary-key pattern for idempotent POST in the Zalando guidelines. The different status codes let the client tell the user that an existing restaurant was found.
+
+**Alternatives considered:** `409 Conflict` was rejected because a duplicate is an expected outcome rather than a client error. `303 See Other` was rejected because browsers follow it automatically, which is awkward for `fetch`-based clients. Matching on name alone was rejected because it would merge branches of a chain.
+
+**Limitations:** Address abbreviations ("Kantstr." vs "Kantstraße") are not recognized. Search in the client is the first defense against duplicates. Concurrent requests for the same new restaurant must not both create it; the backend must enforce uniqueness of the normalized name and address in the database, not only in application code.

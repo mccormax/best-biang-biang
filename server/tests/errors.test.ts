@@ -28,7 +28,7 @@ describe('API errors (Problem JSON)', () => {
 
   it('400 for malformed JSON', async () => {
     const res = await request(app)
-      .post('/api/offerings/1/reviews')
+      .post('/api/dishes/1/reviews')
       .set('Content-Type', 'application/json')
       .send('{"score": ');
     expectProblem(res, 400, 'Bad Request');
@@ -65,18 +65,34 @@ describe('request validation against docs/openapi.yaml', () => {
 
   it('rejects a review score above 10', async () => {
     const res = await request(app)
-      .post('/api/offerings/1/reviews')
-      .send({ score: 11 });
+      .post('/api/dishes/1/reviews')
+      .send({ restaurant_id: 1, score: 11 });
     expectProblem(res, 400, 'Bad Request');
     expect(res.body.detail).toMatch(/score/);
   });
 
   it('rejects a review without a score', async () => {
     const res = await request(app)
-      .post('/api/offerings/1/reviews')
-      .send({ text: 'Lovely noodles' });
+      .post('/api/dishes/1/reviews')
+      .send({ restaurant_id: 1, text: 'Lovely noodles' });
     expectProblem(res, 400, 'Bad Request');
     expect(res.body.detail).toMatch(/score/);
+  });
+
+  it('rejects a review without a restaurant_id', async () => {
+    const res = await request(app)
+      .post('/api/dishes/1/reviews')
+      .send({ score: 8 });
+    expectProblem(res, 400, 'Bad Request');
+    expect(res.body.detail).toMatch(/restaurant_id/);
+  });
+
+  it('rejects a restaurant without an address', async () => {
+    const res = await request(app)
+      .post('/api/restaurants')
+      .send({ name: "Xi'an Taste" });
+    expectProblem(res, 400, 'Bad Request');
+    expect(res.body.detail).toMatch(/address/);
   });
 
   it('rejects a search query longer than the contract allows', async () => {
@@ -91,6 +107,7 @@ describe('operations in the contract but not implemented yet', () => {
   it.each([
     ['GET', '/api/dishes'],
     ['GET', '/api/dishes/1/offerings'],
+    ['GET', '/api/restaurants'],
     ['GET', '/api/offerings/1'],
   ])('%s %s responds 501', async (method, path) => {
     const res = await request(app)[method.toLowerCase() as 'get'](path);
@@ -99,8 +116,15 @@ describe('operations in the contract but not implemented yet', () => {
 
   it('POST a valid review responds 501', async () => {
     const res = await request(app)
-      .post('/api/offerings/1/reviews')
-      .send({ score: 8.5, text: 'Great' });
+      .post('/api/dishes/1/reviews')
+      .send({ restaurant_id: 1, score: 8.5, text: 'Great' });
+    expectProblem(res, 501, 'Not Implemented');
+  });
+
+  it('POST a valid restaurant responds 501', async () => {
+    const res = await request(app)
+      .post('/api/restaurants')
+      .send({ name: "Xi'an Taste", address: 'Kantstraße 12, 10623 Berlin' });
     expectProblem(res, 501, 'Not Implemented');
   });
 });
