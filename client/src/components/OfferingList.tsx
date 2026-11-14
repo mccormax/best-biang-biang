@@ -1,7 +1,9 @@
 import { Link } from 'react-router';
 import type { AsyncState } from '../types/async';
 import type { Dish, OfferingSummary } from '../types/api';
-import { formatReviewCount, formatScore } from '../utils/format';
+import { formatReviewCount } from '../utils/format';
+import { biangCountOf, MIN_REVIEWS_TO_RANK } from '../utils/scores';
+import { BiangCount } from './BiangCount';
 
 interface OfferingListProps {
   dish: Dish;
@@ -12,7 +14,11 @@ interface OfferingListProps {
   onReview: () => void;
 }
 
-/** Restaurants serving a dish, in the ranked order the API returns them. */
+/**
+ * The best offerings for a dish, in the order the API returns them (it ranks
+ * them; the client never re-sorts, ADR-011), split into ranked offerings and
+ * those without enough reviews yet (UI.md S2).
+ */
 export function OfferingList({
   dish,
   offerings,
@@ -46,17 +52,45 @@ export function OfferingList({
     );
   }
 
+  // The API lists ranked offerings first, so this keeps its order.
+  const ranked = offerings.data.filter(
+    (o) => o.review_count >= MIN_REVIEWS_TO_RANK,
+  );
+  const unranked = offerings.data.filter(
+    (o) => o.review_count < MIN_REVIEWS_TO_RANK,
+  );
+  const row = (offering: OfferingSummary, rank?: number) => (
+    <OfferingRow
+      key={offering.id}
+      offering={offering}
+      rank={rank}
+      highlighted={offering.restaurant.id === highlightRestaurantId}
+    />
+  );
+
   return (
-    <ol className="offerings__list">
-      {offerings.data.map((offering, index) => (
-        <OfferingRow
-          key={offering.id}
-          offering={offering}
-          rank={index + 1}
-          highlighted={offering.restaurant.id === highlightRestaurantId}
-        />
-      ))}
-    </ol>
+    <>
+      {ranked.length > 0 && (
+        <ol className="offerings__list" aria-label="Ranked restaurants">
+          {ranked.map((offering, index) => row(offering, index + 1))}
+        </ol>
+      )}
+      {unranked.length > 0 && (
+        <section
+          className="offerings__unranked"
+          aria-labelledby="unranked-heading"
+        >
+          <h3 id="unranked-heading">Not enough reviews yet</h3>
+          <ul className="offerings__list">
+            {unranked.map((offering) => row(offering))}
+          </ul>
+        </section>
+      )}
+      <p className="offerings__note">
+        Scores run from 1 to 10, and 11 is biáng biáng: beyond the scale. We
+        show the median score.
+      </p>
+    </>
   );
 }
 
@@ -66,48 +100,43 @@ function OfferingRow({
   highlighted,
 }: {
   offering: OfferingSummary;
-  rank: number;
+  /** Only ranked offerings have one. */
+  rank?: number;
   highlighted: boolean;
 }) {
-  const {
-    restaurant,
-    average_score: averageScore,
-    review_count: reviewCount,
-  } = offering;
-  const rated = averageScore !== null;
+  const { restaurant, median_score: median, review_count: count } = offering;
   const classes = [
     'offering',
-    rated ? '' : 'offering--unrated',
-    highlighted ? 'offering--highlighted' : '',
+    rank === undefined && 'offering--unranked',
+    highlighted && 'offering--highlighted',
   ].filter(Boolean);
 
   return (
     <li className={classes.join(' ')}>
       <Link className="offering__link" to={`/offerings/${offering.id}`}>
-        {/* Unrated offerings come last, so the position is the rank among rated ones. */}
         <span className="offering__rank" aria-hidden="true">
-          {rated ? rank : '–'}
+          {rank}
         </span>
         <div className="offering__info">
-          <h3 className="offering__restaurant">{restaurant.name}</h3>
+          <p className="offering__restaurant">{restaurant.name}</p>
           {restaurant.address && (
             <p className="offering__address">{restaurant.address}</p>
           )}
+          {rank === undefined && (
+            <p className="offering__invite">
+              Be one of the first to review it.
+            </p>
+          )}
         </div>
         <div className="offering__score">
-          {rated ? (
-            <>
-              <span className="offering__average">
-                {formatScore(averageScore)}
-                <span className="offering__out-of">/10</span>
-              </span>
-              <span className="offering__count">
-                {formatReviewCount(reviewCount)}
-              </span>
-            </>
-          ) : (
-            <span className="offering__count">No reviews yet</span>
+          {median !== null && (
+            <span className="offering__median">
+              <span className="visually-hidden">Median score </span>
+              {median}
+            </span>
           )}
+          <span className="offering__count">{formatReviewCount(count)}</span>
+          <BiangCount count={biangCountOf(offering.score_distribution)} />
         </div>
         <span className="offering__chevron" aria-hidden="true">
           ›

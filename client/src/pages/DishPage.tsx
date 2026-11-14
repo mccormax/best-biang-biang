@@ -10,11 +10,7 @@ import { RestaurantDialog } from '../components/RestaurantDialog';
 import type { AsyncState } from '../types/async';
 import type { Dish, OfferingSummary } from '../types/api';
 import { parseId } from '../utils/format';
-
-/** Navigation state set by S4 after a review is submitted. */
-export interface ReviewAddedState {
-  reviewedRestaurantId: number;
-}
+import type { ReviewAddedState } from './reviewFlow';
 
 /** S2 Dish rankings. */
 export function DishPage() {
@@ -79,7 +75,7 @@ function DishRankings({ dish, dishes }: { dish: Dish; dishes: Dish[] }) {
       <section className="offerings" aria-labelledby="dish-heading">
         {reviewAdded && (
           <p className="notice" role="status">
-            Thanks — your review was added.
+            Bang! Review added.
           </p>
         )}
         <header className="offerings__header">

@@ -8,8 +8,10 @@ import type { OfferingSummary } from '../types/api';
 vi.mock('../api/dishes');
 vi.mock('../api/restaurants');
 
+/** Every offering row, ranked and unranked, in page order. */
 async function rows() {
-  return within(await screen.findByRole('list')).getAllByRole('listitem');
+  await screen.findByRole('list', { name: 'Ranked restaurants' });
+  return screen.getAllByRole('listitem');
 }
 
 describe('S2 Dish rankings', () => {
@@ -33,11 +35,32 @@ describe('S2 Dish rankings', () => {
     const [first, second, third] = await rows();
     expect(first).toHaveTextContent('Spree Hand-Pull Kitchen');
     expect(first).toHaveTextContent('Kantstraße 88');
-    expect(first).toHaveTextContent('8.9/10');
-    expect(first).toHaveTextContent('14 reviews');
-    expect(second).toHaveTextContent('8.0/10');
-    expect(second).toHaveTextContent('1 review');
+    expect(first).toHaveTextContent('Median score 9');
+    expect(first).toHaveTextContent('7 reviews');
+    expect(first).toHaveTextContent('2 biáng biáng reviews');
+    expect(first.querySelector('.offering__rank')).toHaveTextContent('1');
+    expect(second).toHaveTextContent('2 reviews');
     expect(third).toHaveTextContent('No reviews yet');
+    expect(screen.getByText(/11 is biáng biáng/)).toBeInTheDocument();
+  });
+
+  it('lists offerings with fewer than 3 reviews separately, unranked', async () => {
+    renderApp('/dishes/1');
+    const ranked = await screen.findByRole('list', {
+      name: 'Ranked restaurants',
+    });
+    expect(within(ranked).getAllByRole('listitem')).toHaveLength(1);
+
+    const unranked = screen.getByRole('region', {
+      name: 'Not enough reviews yet',
+    });
+    const [silk, wedding] = within(unranked).getAllByRole('listitem');
+    expect(silk).toHaveTextContent('Silk Road Canteen');
+    expect(silk).toHaveTextContent('Median score 8');
+    expect(silk).toHaveTextContent('Be one of the first to review it.');
+    expect(silk.querySelector('.offering__rank')).toBeEmptyDOMElement();
+    expect(wedding).not.toHaveTextContent('Median score');
+    expect(wedding).not.toHaveTextContent('biáng biáng');
   });
 
   it('links each row to its offering details (S3)', async () => {
@@ -72,9 +95,7 @@ describe('S2 Dish rankings', () => {
   it('thanks the user and highlights the restaurant after a review', async () => {
     renderApp('/dishes/1', { reviewedRestaurantId: spree.id });
 
-    expect(
-      await screen.findByText('Thanks — your review was added.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Bang! Review added.')).toBeInTheDocument();
     const [first, second] = await rows();
     expect(first).toHaveClass('offering--highlighted');
     expect(second).not.toHaveClass('offering--highlighted');
@@ -95,7 +116,7 @@ describe('S2 Dish rankings', () => {
     ).toBeInTheDocument();
 
     await act(async () => resolveFirst(offerings));
-    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 
   it('"Review this dish" opens the restaurant dialog (D1)', async () => {

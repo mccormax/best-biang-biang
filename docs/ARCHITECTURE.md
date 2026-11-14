@@ -1,6 +1,6 @@
 # Best Biang Bang — Architecture
 
-**Version:** 0.2  
+**Version:** 0.3  
 **Status:** MVP architecture
 
 ## 1. Architectural Goals
@@ -54,7 +54,7 @@ SQLite database
 
 - Map URLs to screens with React Router, as defined in [`UI.md`](UI.md) §2.
 - Render dish search and results. The MVP dish list is small, so the client loads all dishes once and filters them locally as the user types, using the text matching rules (SPEC FR-7).
-- Display rankings and offering details, formatting scores with one decimal place.
+- Display rankings and offering details, including each offering's score distribution. Display order comes from the API; the client does not re-rank.
 - Collect and submit reviews, including finding or adding the restaurant.
 - Handle loading, empty, and error states.
 - Communicate with the backend through HTTP.
@@ -63,7 +63,7 @@ SQLite database
 
 - Expose REST endpoints.
 - Validate requests and return structured errors.
-- Implement ranking, review and restaurant duplicate-detection business logic.
+- Implement score summaries, ranking, list limits, review and restaurant duplicate-detection business logic.
 - Read and write application data.
 - Persist data in SQLite.
 
@@ -150,12 +150,12 @@ DishOffering
 Review
   id               INTEGER PRIMARY KEY
   dish_offering_id INTEGER NOT NULL REFERENCES DishOffering(id)
-  score            REAL NOT NULL CHECK(score >= 0 AND score <= 10)
+  score            INTEGER NOT NULL CHECK(score >= 1 AND score <= 11)
   text             TEXT
   created_at       TEXT NOT NULL
 ```
 
-The average score and review count are calculated from reviews rather than stored separately. This avoids maintaining redundant aggregate data during the prototype.
+Score summaries (review count, mean, median and distribution) are calculated from reviews rather than stored separately. This avoids maintaining redundant aggregate data during the prototype.
 
 ## 6. API Design
 
@@ -167,9 +167,10 @@ The API follows the [Zalando RESTful API Guidelines](https://opensource.zalando.
 
 - **Base path:** all endpoints are served under `/api`.
 - **Status codes carry the outcome.** Clients decide success or failure from the HTTP status code, never from a field in the body.
-- **Property and parameter names** use `snake_case` (e.g. `average_score`, `dish_id`).
+- **Property and parameter names** use `snake_case` (e.g. `median_score`, `dish_id`).
 - **Responses are always JSON objects.** Collections are wrapped as `{ "items": [...] }` so metadata such as pagination can be added later without breaking clients.
-- **Absent vs null:** optional values (`description`, `address`, `text`) are omitted when absent. `average_score` is always present and is `null` for an offering without reviews.
+- **Short, curated lists (ADR-011).** Where a list's order carries meaning, the server applies a documented rule, such as the ranking for offerings. Clients cannot choose a sort order. Lists that can grow take a `limit` parameter (default 10, maximum 50) instead of being paged.
+- **Absent vs null:** optional values (`description`, `address`, `text`) are omitted when absent. `mean_score` and `median_score` are always present and are `null` for an offering without reviews.
 - **Timestamps** are RFC 3339 strings in UTC (e.g. `2026-11-13T09:30:00Z`).
 
 ### Endpoints
@@ -178,14 +179,14 @@ The API follows the [Zalando RESTful API Guidelines](https://opensource.zalando.
 | --- | --- | --- | --- |
 | `GET /health` | Liveness check | `204` no body | — |
 | `GET /dishes?q=` | Search dishes by name (case-insensitive, partial). Without `q`, returns all dishes. | `200` `{ items: Dish[] }` | `400` |
-| `GET /dishes/{dish_id}/offerings` | Ranked offerings for a dish | `200` `{ items: OfferingSummary[] }` | `400`, `404` |
+| `GET /dishes/{dish_id}/offerings?limit=` | The best offerings for a dish, in ranked order | `200` `{ items: OfferingSummary[] }` | `400`, `404` |
 | `POST /dishes/{dish_id}/reviews` | Review the dish at the restaurant given by `restaurant_id` in the body, creating the offering if needed | `201` `Review` | `400`, `404` |
-| `GET /restaurants?q=` | Search restaurants by name. Without `q`, returns all restaurants. | `200` `{ items: Restaurant[] }` | `400` |
+| `GET /restaurants?q=&limit=` | Search restaurants by name, ordered by name. Without `q`, all restaurants are candidates. | `200` `{ items: Restaurant[] }` | `400` |
 | `POST /restaurants` | Add a restaurant, or return the existing match | `201` `Restaurant` (created), `200` `Restaurant` (existing) | `400` |
 | `GET /restaurants/{restaurant_id}` | A single restaurant | `200` `Restaurant` | `400`, `404` |
 | `GET /offerings/{offering_id}` | An offering with its dish, restaurant and reviews | `200` `Offering` | `400`, `404` |
 
-Offerings are ranked by average score rounded to one decimal place (highest first), then review count (highest first), then restaurant name (alphabetical). Offerings without reviews come last. The API returns the rounded average, so the order always matches the scores clients display.
+Offerings are ranked in three groups (SPEC FR-2): ranked (at least 3 reviews), not enough reviews yet (1 or 2), and unrated. Within the first two groups the order is median score, then mean score, then review count (each highest first), then restaurant name; unrated offerings are ordered by name. The response is cut to `limit` after ranking (ADR-010, ADR-011).
 
 Search (`q`) and restaurant duplicate detection use the text matching rules in SPEC FR-7. `POST /restaurants` is get-or-create (ADR-008), and `POST /dishes/{dish_id}/reviews` creates the review and, if needed, the offering in one transaction (ADR-007).
 
@@ -195,8 +196,15 @@ Example offering summary:
 {
   "id": 1,
   "restaurant": { "id": 1, "name": "Example Restaurant", "address": "Berlin" },
-  "average_score": 8.7,
-  "review_count": 12
+  "review_count": 12,
+  "mean_score": 8.416666666666666,
+  "median_score": 8,
+  "score_distribution": [
+    { "score": 1, "count": 0 },
+    { "score": 2, "count": 0 },
+    …
+    { "score": 11, "count": 3 }
+  ]
 }
 ```
 
@@ -204,7 +212,7 @@ Example offering summary:
 
 - **Linting:** `npm run lint:api` checks `openapi.yaml` with Redocly CLI.
 - **Types:** `npm run generate:api` generates TypeScript types from the contract into `client/src/types/api.gen.ts` and `server/src/types/api.gen.ts`. Generated files are committed and never edited by hand; `npm run check` fails if they are out of date.
-- **Server validation:** `express-openapi-validator` validates every request against the contract and rejects invalid ones with `400`. Outside production it also validates responses, so the server cannot silently drift from the contract. Rules that JSON Schema expresses poorly (such as "at most one decimal place") are validated in server code.
+- **Server validation:** `express-openapi-validator` validates every request against the contract and rejects invalid ones with `400`. Outside production it also validates responses, so the server cannot silently drift from the contract. Rules that JSON Schema expresses poorly (such as "text is required for scores of 1 to 3, and must contain more than whitespace") are validated in server code.
 - **Changing the API:** update `openapi.yaml` first, lint it, regenerate types, then change server and client code.
 
 ## 7. Error Handling
@@ -215,7 +223,7 @@ Errors use **Problem JSON** ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457))
 {
   "title": "Bad Request",
   "status": 400,
-  "detail": "request/body/score must be <= 10"
+  "detail": "request/body/score must be <= 11"
 }
 ```
 
@@ -237,11 +245,11 @@ The frontend should display useful messages without exposing internal server det
 
 ### Unit tests
 
-- Rating average calculation and rounding
-- Ranking and tie-breaking on rounded averages
+- Score summary: mean, lower median for even counts, and an 11-entry distribution whose counts add up to the review count
+- Ranking groups, tie-breaking and the `limit` cut-off
 - Text normalization and matching (SPEC FR-7 examples)
 - Score validation
-- Review input validation
+- Review input validation, including the text requirement for scores of 1 to 3
 
 ### Integration tests
 
@@ -286,7 +294,7 @@ Tests should use an isolated test database rather than the development database.
 
 ### ADR-002: Calculate ratings from reviews
 
-**Decision:** Calculate average scores and review counts when retrieving offerings.
+**Decision:** Calculate score summaries (review count, mean, median and distribution) when retrieving offerings.
 
 **Rationale:** The dataset is small, and calculating aggregates avoids redundant state and update inconsistencies.
 
@@ -319,7 +327,7 @@ Tests should use an isolated test database rather than the development database.
 **Deviations:**
 
 - **`/api` base path.** Zalando recommends against an `/api` base path. It is kept because it lets the Vite development proxy, and a production deployment on one domain, route API requests separately from the frontend.
-- **No pagination yet.** Collections are small in the MVP. The `{ "items": [...] }` wrapper allows pagination to be added later without a breaking change.
+- **No pagination yet.** Lists that can grow are bounded by `limit` instead (ADR-011). The `{ "items": [...] }` wrapper allows pagination to be added later without a breaking change.
 - **Reduced API metadata.** The contact information has no `email`, since the API is not published to an API portal or supported by a team mailbox.
 
 ### ADR-007: Reviews target a dish at a restaurant
@@ -349,3 +357,36 @@ Tests should use an isolated test database rather than the development database.
 **Alternatives considered:** A hand-written router on the History API was rejected: it is small at first, but route parameters, links, Back handling and "not found" routes add up to reimplementing a well-tested library. React Router's data mode (route loaders and actions) was rejected for now: it would move data fetching out of the components and change the existing loading-state pattern, which is more than the MVP needs. Framework mode (React Router as a full-stack framework) would replace the Vite and Express setup (ADR-004).
 
 **Consequences:** Every client path must serve `index.html` so the router can handle it. The Vite development server does this by default. Any production hosting must do the same, for example by having Express return `index.html` for non-API paths.
+
+### ADR-010: Median-based scores with a published distribution
+
+**Decision:** Scores are whole numbers from 1 to 11. Each offering's headline score is the median, using the lower of the two middle scores for an even count. The API also returns the unrounded mean, the review count and the full distribution of scores. Offerings with fewer than 3 reviews are listed after ranked offerings rather than ranked among them.
+
+**Rationale:**
+
+- A whole-number median does not claim more precision than a handful of reviews supports, and a single outlying review (for example a grudge score about service) barely moves it.
+- The mean is still useful to break ties between equal medians.
+- The distribution lets clients show the spread of opinion: a consistent 8 looks different from a divisive one.
+- The minimum of 3 reviews stops a single enthusiastic review from topping the rankings.
+
+**Alternatives considered:**
+
+- *Mean rounded to one decimal place* (the previous design) was rejected because it implies false precision and is sensitive to outliers.
+- *A standard deviation* was rejected as the measure of spread: scores are bounded, often skewed or bimodal, and too few to estimate it reliably. The distribution shows the same information without assuming a shape.
+- *A Bayesian average*, which shrinks small samples toward the overall mean, was considered for the small-sample problem. It was rejected for now as harder to explain than a minimum review count.
+
+### ADR-011: Short, curated lists in server-defined order
+
+**Decision:** The API returns short lists. Where order carries meaning, the server applies a documented rule: ranking for offerings, name for dish and restaurant searches, newest first for reviews. Lists that can grow take a `limit` parameter (default 10, maximum 50). Clients cannot choose a sort order.
+
+**Rationale:**
+
+- The product shows the *best* offerings, so returning more than a few is rarely useful.
+- Cutting a list to the best N requires ranking it, so ranking belongs on the server. Every client then gets the same, documented judgement rather than reimplementing it.
+- Not offering arbitrary sorting (such as "most reviewed") keeps the API focused on the product's idea of "best".
+- Restaurant search, which could match many entries, stays bounded; users type more to narrow it.
+
+**Alternatives considered:**
+
+- *Unordered lists ranked by the client* were rejected because they cannot be combined with a limit, and they duplicate the ranking in every client.
+- *A client-chosen `sort` parameter with pagination* was rejected for now. Pagination (with a cursor, as Zalando recommends) can be added later without breaking clients, starting with reviews, which is the list most likely to grow.

@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatReviewCount, formatScore, parseId } from './format';
+import { formatDate, formatReviewCount, parseId } from './format';
 
 describe('display rules', () => {
-  it('shows scores with one decimal place', () => {
-    expect(formatScore(8)).toBe('8.0');
-    expect(formatScore(8.7)).toBe('8.7');
-    expect(formatScore(10)).toBe('10.0');
-  });
-
   it('pluralizes review counts', () => {
     expect(formatReviewCount(1)).toBe('1 review');
     expect(formatReviewCount(14)).toBe('14 reviews');
+    expect(formatReviewCount(0)).toBe('No reviews yet');
   });
 
   it('formats dates as day, short month and year', () => {

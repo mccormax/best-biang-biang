@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Best Biang Bang API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Dish-first food discovery: search for a dish, see the restaurants serving it
     ranked by dish-specific rating, and submit reviews.
@@ -80,18 +80,23 @@ paths:
     get:
       operationId: listDishOfferings
       tags: [Dishes]
-      summary: List ranked offerings for a dish
+      summary: List the best offerings for a dish
       description: |
-        Returns the restaurants serving the dish, ranked by:
+        Returns the best offerings of the dish, at most `limit` of them, in
+        ranked order (`docs/SPEC.md` FR-2). Offerings are grouped:
 
-        1. average score (rounded to one decimal place, as returned), highest first;
-        2. review count, highest first;
-        3. restaurant name, alphabetically.
+        1. **Ranked:** at least 3 reviews.
+        2. **Not enough reviews yet:** 1 or 2 reviews.
+        3. **Unrated:** no reviews.
 
-        Offerings without reviews (`average_score: null`) come after all rated
-        offerings.
+        Within the first two groups, offerings are ordered by median score,
+        then mean score, then review count (each highest first), then
+        restaurant name. Unrated offerings are ordered by restaurant name.
+
+        The order is defined by the server; clients cannot choose another.
       parameters:
         - $ref: '#/components/parameters/DishId'
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: Ranked offerings (possibly none).
@@ -147,8 +152,9 @@ paths:
       summary: Search restaurants by name
       description: |
         Returns restaurants whose name contains `q` under the text matching
-        rules (`docs/SPEC.md` FR-7). Without `q`, returns all restaurants.
-        Restaurants are ordered by name.
+        rules (`docs/SPEC.md` FR-7), ordered by name, at most `limit` of them.
+        Without `q`, all restaurants are candidates. Clients narrow the results
+        by searching for more text rather than by paging.
       parameters:
         - name: q
           in: query
@@ -158,6 +164,7 @@ paths:
             type: string
             maxLength: 100
           example: xian
+        - $ref: '#/components/parameters/Limit'
       responses:
         '200':
           description: Matching restaurants (possibly none).
@@ -271,6 +278,17 @@ components:
       description: Restaurant identifier.
       schema:
         $ref: '#/components/schemas/Id'
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Maximum number of items to return.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 50
+        default: 10
 
   responses:
     BadRequest:
@@ -282,7 +300,7 @@ components:
           example:
             title: Bad Request
             status: 400
-            detail: request/body/score must be <= 10
+            detail: request/body/score must be <= 11
     NotFound:
       description: The requested resource does not exist.
       content:
@@ -374,16 +392,26 @@ components:
           maxLength: 200
           example: Kantstraße 12, 10623 Berlin
 
-    AverageScore:
+    MeanScore:
       description: |
-        Mean of all review scores, rounded half up to one decimal place (for
-        example, 8.65 becomes 8.7), or `null` if there are no reviews yet.
-        Clients should display it with one decimal place (8.0, not 8).
+        Mean of all review scores, not rounded, or `null` if there are no
+        reviews yet. Clients format it if they display it.
       type: [number, 'null']
       format: double
-      minimum: 0
-      maximum: 10
-      example: 8.7
+      minimum: 1
+      maximum: 11
+      example: 8.416666666666666
+
+    MedianScore:
+      description: |
+        Median of all review scores, or `null` if there are no reviews yet.
+        With an even number of reviews it is the lower of the two middle
+        scores, so it is always a whole number (`docs/SPEC.md` FR-2).
+      type: [integer, 'null']
+      format: int32
+      minimum: 1
+      maximum: 11
+      example: 8
 
     ReviewCount:
       type: integer
@@ -391,19 +419,49 @@ components:
       minimum: 0
       example: 12
 
+    ScoreCount:
+      description: How many reviews gave one particular score.
+      type: object
+      required: [score, count]
+      properties:
+        score:
+          $ref: '#/components/schemas/Score'
+        count:
+          type: integer
+          format: int32
+          minimum: 0
+          example: 3
+
+    ScoreDistribution:
+      description: |
+        Number of reviews for each score: always exactly 11 entries, for
+        scores 1 to 11 in ascending order, including scores with a count of 0.
+        The counts add up to `review_count`. The count for score 11 is the
+        offering's "biáng biáng" count (`docs/SPEC.md` FR-2).
+      type: array
+      minItems: 11
+      maxItems: 11
+      items:
+        $ref: '#/components/schemas/ScoreCount'
+
     OfferingSummary:
       description: A dish served by a restaurant, with its dish-specific rating.
       type: object
-      required: [id, restaurant, average_score, review_count]
+      required:
+        [id, restaurant, review_count, mean_score, median_score, score_distribution]
       properties:
         id:
           $ref: '#/components/schemas/Id'
         restaurant:
           $ref: '#/components/schemas/Restaurant'
-        average_score:
-          $ref: '#/components/schemas/AverageScore'
         review_count:
           $ref: '#/components/schemas/ReviewCount'
+        mean_score:
+          $ref: '#/components/schemas/MeanScore'
+        median_score:
+          $ref: '#/components/schemas/MedianScore'
+        score_distribution:
+          $ref: '#/components/schemas/ScoreDistribution'
 
     OfferingSummaryList:
       type: object
@@ -418,7 +476,17 @@ components:
     Offering:
       description: An offering with its dish, restaurant and reviews.
       type: object
-      required: [id, dish, restaurant, average_score, review_count, reviews]
+      required:
+        [
+          id,
+          dish,
+          restaurant,
+          review_count,
+          mean_score,
+          median_score,
+          score_distribution,
+          reviews,
+        ]
       properties:
         id:
           $ref: '#/components/schemas/Id'
@@ -426,10 +494,14 @@ components:
           $ref: '#/components/schemas/Dish'
         restaurant:
           $ref: '#/components/schemas/Restaurant'
-        average_score:
-          $ref: '#/components/schemas/AverageScore'
         review_count:
           $ref: '#/components/schemas/ReviewCount'
+        mean_score:
+          $ref: '#/components/schemas/MeanScore'
+        median_score:
+          $ref: '#/components/schemas/MedianScore'
+        score_distribution:
+          $ref: '#/components/schemas/ScoreDistribution'
         reviews:
           description: Reviews, newest first.
           type: array
@@ -437,12 +509,14 @@ components:
             $ref: '#/components/schemas/Review'
 
     Score:
-      description: Score from 0 to 10 inclusive, with at most one decimal place.
-      type: number
-      format: double
-      minimum: 0
-      maximum: 10
-      example: 8.5
+      description: |
+        Whole-number score from 1 to 11 inclusive. 1 to 10 is the scale; 11
+        ("biáng biáng") is beyond it (`docs/SPEC.md` FR-4).
+      type: integer
+      format: int32
+      minimum: 1
+      maximum: 11
+      example: 8
 
     ReviewText:
       description: Optional written review.
@@ -451,6 +525,10 @@ components:
       example: Excellent texture and depth of flavor.
 
     ReviewInput:
+      description: |
+        `text` is optional, except for scores of 1 to 3, where it is required
+        and must contain more than whitespace (`docs/SPEC.md` FR-4). This rule
+        is checked in server code and violations are rejected with `400`.
       type: object
       required: [restaurant_id, score]
       properties:

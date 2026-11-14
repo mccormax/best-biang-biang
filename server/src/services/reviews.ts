@@ -1,7 +1,7 @@
 import type { Store } from '../repositories/store.js';
 import type { Review, ReviewInput } from '../types/api.js';
 import { NotFoundError, ValidationError } from './errors.js';
-import { hasAtMostOneDecimal } from './ratings.js';
+import { MAX_SCORE_NEEDING_TEXT } from './scores.js';
 
 /**
  * Reviews the dish at a restaurant, creating the offering if the restaurant
@@ -26,8 +26,12 @@ export function createReview(
       `Restaurant ${input.restaurant_id} does not exist.`,
     );
   }
-  if (!hasAtMostOneDecimal(input.score)) {
-    throw new ValidationError('Score must have at most one decimal place.');
+  // The contract checks the score is a whole number from 1 to 11; this rule
+  // depends on two fields, so it needs code (SPEC FR-4).
+  if (input.score <= MAX_SCORE_NEEDING_TEXT && !input.text?.trim()) {
+    throw new ValidationError(
+      `A review scoring ${input.score} must say what was wrong with the dish.`,
+    );
   }
 
   const offering =

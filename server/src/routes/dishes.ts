@@ -3,7 +3,7 @@ import type { Store } from '../repositories/store.js';
 import { listRankedOfferings, searchDishes } from '../services/offerings.js';
 import { createReview } from '../services/reviews.js';
 import type { ReviewInput } from '../types/api.js';
-import { idParam, queryParam } from './params.js';
+import { idParam, limitParam, queryParam } from './params.js';
 
 export function dishesRouter(store: Store) {
   const router = Router();
@@ -13,7 +13,13 @@ export function dishesRouter(store: Store) {
   });
 
   router.get('/:dish_id/offerings', (req, res) => {
-    res.json({ items: listRankedOfferings(store, idParam(req, 'dish_id')) });
+    res.json({
+      items: listRankedOfferings(
+        store,
+        idParam(req, 'dish_id'),
+        limitParam(req),
+      ),
+    });
   });
 
   router.post('/:dish_id/reviews', (req, res) => {

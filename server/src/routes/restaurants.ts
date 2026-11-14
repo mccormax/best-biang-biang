@@ -6,13 +6,15 @@ import {
   searchRestaurants,
 } from '../services/restaurants.js';
 import type { RestaurantInput } from '../types/api.js';
-import { idParam, queryParam } from './params.js';
+import { idParam, limitParam, queryParam } from './params.js';
 
 export function restaurantsRouter(store: Store) {
   const router = Router();
 
   router.get('/', (req, res) => {
-    res.json({ items: searchRestaurants(store, queryParam(req, 'q')) });
+    res.json({
+      items: searchRestaurants(store, queryParam(req, 'q'), limitParam(req)),
+    });
   });
 
   // Get-or-create: 201 for a new restaurant, 200 for an existing match (ADR-008).

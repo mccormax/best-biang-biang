@@ -1,12 +1,8 @@
 // Display rules from UI.md §5.
 
-/** Scores always show one decimal place: 8 → "8.0". */
-export function formatScore(score: number): string {
-  return score.toFixed(1);
-}
-
-/** "1 review", "14 reviews". */
+/** "1 review", "14 reviews"; "No reviews yet" for none (UI.md §6). */
 export function formatReviewCount(count: number): string {
+  if (count === 0) return 'No reviews yet';
   return `${count} ${count === 1 ? 'review' : 'reviews'}`;
 }
 

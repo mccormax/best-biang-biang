@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { BiangMark } from './BiangMark';
 
 interface PageLayoutProps {
   /** Shown next to the site title (the dish search on S2). */
@@ -13,7 +14,10 @@ export function PageLayout({ headerContent, children }: PageLayoutProps) {
     <div className="page">
       <header className="page__header">
         <h1 className="site-title">
-          <Link to="/">Best Biang Bang</Link>
+          <Link to="/">
+            <BiangMark />
+            Best Biang Bang
+          </Link>
         </h1>
         {headerContent}
       </header>

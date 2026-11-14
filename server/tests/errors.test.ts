@@ -55,10 +55,10 @@ describe('request validation against docs/openapi.yaml', () => {
     expect(res.body.detail).toMatch(/dish_id/);
   });
 
-  it('rejects a review score above 10', async () => {
+  it('rejects a review score above 11', async () => {
     const res = await request(app)
       .post('/api/dishes/1/reviews')
-      .send({ restaurant_id: 1, score: 11 });
+      .send({ restaurant_id: 1, score: 12 });
     expectProblem(res, 400, 'Bad Request');
     expect(res.body.detail).toMatch(/score/);
   });

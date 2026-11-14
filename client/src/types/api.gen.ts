@@ -55,15 +55,19 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List ranked offerings for a dish
-         * @description Returns the restaurants serving the dish, ranked by:
+         * List the best offerings for a dish
+         * @description Returns the best offerings of the dish, at most `limit` of them, in
+         *     ranked order (`docs/SPEC.md` FR-2). Offerings are grouped:
          *
-         *     1. average score (rounded to one decimal place, as returned), highest first;
-         *     2. review count, highest first;
-         *     3. restaurant name, alphabetically.
+         *     1. **Ranked:** at least 3 reviews.
+         *     2. **Not enough reviews yet:** 1 or 2 reviews.
+         *     3. **Unrated:** no reviews.
          *
-         *     Offerings without reviews (`average_score: null`) come after all rated
-         *     offerings.
+         *     Within the first two groups, offerings are ordered by median score,
+         *     then mean score, then review count (each highest first), then
+         *     restaurant name. Unrated offerings are ordered by restaurant name.
+         *
+         *     The order is defined by the server; clients cannot choose another.
          */
         get: operations["listDishOfferings"];
         put?: never;
@@ -109,8 +113,9 @@ export interface paths {
         /**
          * Search restaurants by name
          * @description Returns restaurants whose name contains `q` under the text matching
-         *     rules (`docs/SPEC.md` FR-7). Without `q`, returns all restaurants.
-         *     Restaurants are ordered by name.
+         *     rules (`docs/SPEC.md` FR-7), ordered by name, at most `limit` of them.
+         *     Without `q`, all restaurants are candidates. Clients narrow the results
+         *     by searching for more text rather than by paging.
          */
         get: operations["listRestaurants"];
         put?: never;
@@ -212,23 +217,48 @@ export interface components {
         };
         /**
          * Format: double
-         * @description Mean of all review scores, rounded half up to one decimal place (for
-         *     example, 8.65 becomes 8.7), or `null` if there are no reviews yet.
-         *     Clients should display it with one decimal place (8.0, not 8).
-         * @example 8.7
+         * @description Mean of all review scores, not rounded, or `null` if there are no
+         *     reviews yet. Clients format it if they display it.
+         * @example 8.416666666666666
          */
-        AverageScore: number | null;
+        MeanScore: number | null;
+        /**
+         * Format: int32
+         * @description Median of all review scores, or `null` if there are no reviews yet.
+         *     With an even number of reviews it is the lower of the two middle
+         *     scores, so it is always a whole number (`docs/SPEC.md` FR-2).
+         * @example 8
+         */
+        MedianScore: number | null;
         /**
          * Format: int32
          * @example 12
          */
         ReviewCount: number;
+        /** @description How many reviews gave one particular score. */
+        ScoreCount: {
+            score: components["schemas"]["Score"];
+            /**
+             * Format: int32
+             * @example 3
+             */
+            count: number;
+        };
+        /**
+         * @description Number of reviews for each score: always exactly 11 entries, for
+         *     scores 1 to 11 in ascending order, including scores with a count of 0.
+         *     The counts add up to `review_count`. The count for score 11 is the
+         *     offering's "biáng biáng" count (`docs/SPEC.md` FR-2).
+         */
+        ScoreDistribution: components["schemas"]["ScoreCount"][];
         /** @description A dish served by a restaurant, with its dish-specific rating. */
         OfferingSummary: {
             id: components["schemas"]["Id"];
             restaurant: components["schemas"]["Restaurant"];
-            average_score: components["schemas"]["AverageScore"];
             review_count: components["schemas"]["ReviewCount"];
+            mean_score: components["schemas"]["MeanScore"];
+            median_score: components["schemas"]["MedianScore"];
+            score_distribution: components["schemas"]["ScoreDistribution"];
         };
         OfferingSummaryList: {
             /** @description Offerings in ranked order (see `listDishOfferings`). */
@@ -239,15 +269,18 @@ export interface components {
             id: components["schemas"]["Id"];
             dish: components["schemas"]["Dish"];
             restaurant: components["schemas"]["Restaurant"];
-            average_score: components["schemas"]["AverageScore"];
             review_count: components["schemas"]["ReviewCount"];
+            mean_score: components["schemas"]["MeanScore"];
+            median_score: components["schemas"]["MedianScore"];
+            score_distribution: components["schemas"]["ScoreDistribution"];
             /** @description Reviews, newest first. */
             reviews: components["schemas"]["Review"][];
         };
         /**
-         * Format: double
-         * @description Score from 0 to 10 inclusive, with at most one decimal place.
-         * @example 8.5
+         * Format: int32
+         * @description Whole-number score from 1 to 11 inclusive. 1 to 10 is the scale; 11
+         *     ("biáng biáng") is beyond it (`docs/SPEC.md` FR-4).
+         * @example 8
          */
         Score: number;
         /**
@@ -255,6 +288,11 @@ export interface components {
          * @example Excellent texture and depth of flavor.
          */
         ReviewText: string;
+        /**
+         * @description `text` is optional, except for scores of 1 to 3, where it is required
+         *     and must contain more than whitespace (`docs/SPEC.md` FR-4). This rule
+         *     is checked in server code and violations are rejected with `400`.
+         */
         ReviewInput: {
             restaurant_id: components["schemas"]["Id"];
             score: components["schemas"]["Score"];
@@ -309,7 +347,7 @@ export interface components {
                  * @example {
                  *       "title": "Bad Request",
                  *       "status": 400,
-                 *       "detail": "request/body/score must be <= 10"
+                 *       "detail": "request/body/score must be <= 11"
                  *     }
                  */
                 "application/problem+json": components["schemas"]["Problem"];
@@ -355,6 +393,8 @@ export interface components {
         OfferingId: components["schemas"]["Id"];
         /** @description Restaurant identifier. */
         RestaurantId: components["schemas"]["Id"];
+        /** @description Maximum number of items to return. */
+        Limit: number;
     };
     requestBodies: never;
     headers: never;
@@ -411,7 +451,10 @@ export interface operations {
     };
     listDishOfferings: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
+            };
             header?: never;
             path: {
                 /** @description Dish identifier. */
@@ -473,6 +516,8 @@ export interface operations {
                  * @example xian
                  */
                 q?: string;
+                /** @description Maximum number of items to return. */
+                limit?: components["parameters"]["Limit"];
             };
             header?: never;
             path?: never;

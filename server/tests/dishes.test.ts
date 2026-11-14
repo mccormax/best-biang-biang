@@ -41,24 +41,53 @@ describe('GET /api/dishes', () => {
 describe('GET /api/dishes/{dish_id}/offerings', () => {
   const { app } = createTestApp();
 
-  it('ranks offerings, breaking ties by review count, unrated last', async () => {
+  it('ranks offerings in groups: ranked, too few reviews, unrated', async () => {
     const res = await request(app).get('/api/dishes/1/offerings');
     expect(res.status).toBe(200);
     expect(
       res.body.items.map(
-        (o: { restaurant: { name: string }; average_score: number | null }) => [
-          o.restaurant.name,
-          o.average_score,
-        ],
+        (o: {
+          restaurant: { name: string };
+          median_score: number | null;
+          review_count: number;
+        }) => [o.restaurant.name, o.median_score, o.review_count],
       ),
     ).toEqual([
-      ['Spree Hand-Pull Kitchen', 9.1],
-      ['Red Lantern Noodle Bar', 8.5], // 4 reviews
-      ['Silk Road Canteen', 8.5], // 2 reviews
-      ['Neukölln Noodle Club', 7],
-      ['Wedding Pho Corner', null],
+      ['Spree Hand-Pull Kitchen', 9, 7],
+      ['Red Lantern Noodle Bar', 8, 6], // mean 8.5
+      ['Neukölln Noodle Club', 8, 4], // mean 7
+      ['Silk Road Canteen', 8, 2], // not enough reviews to rank
+      ['Wedding Pho Corner', null, 0],
     ]);
-    expect(res.body.items[4].review_count).toBe(0);
+  });
+
+  it('returns the score summary of each offering', async () => {
+    const res = await request(app).get('/api/dishes/1/offerings');
+    const spree = res.body.items[0];
+    expect(spree.mean_score).toBeCloseTo(67 / 7, 10);
+    expect(spree.score_distribution[10]).toEqual({ score: 11, count: 2 });
+    expect(res.body.items[4]).toMatchObject({
+      mean_score: null,
+      median_score: null,
+    });
+  });
+
+  it('returns at most `limit` offerings, keeping the best', async () => {
+    const res = await request(app)
+      .get('/api/dishes/1/offerings')
+      .query({ limit: 2 });
+    expect(
+      res.body.items.map(
+        (o: { restaurant: { name: string } }) => o.restaurant.name,
+      ),
+    ).toEqual(['Spree Hand-Pull Kitchen', 'Red Lantern Noodle Bar']);
+  });
+
+  it.each([0, 51, 'ten'])('400 for limit=%s', async (limit) => {
+    const res = await request(app)
+      .get('/api/dishes/1/offerings')
+      .query({ limit });
+    expectProblem(res, 400, 'Bad Request');
   });
 
   it('returns an empty list for a dish nobody serves', async () => {

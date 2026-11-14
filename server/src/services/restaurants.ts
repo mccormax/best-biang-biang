@@ -3,11 +3,17 @@ import type { Restaurant, RestaurantInput } from '../types/api.js';
 import { NotFoundError, ValidationError } from './errors.js';
 import { compareNames, matches, normalize } from './text.js';
 
-export function searchRestaurants(store: Store, query = ''): Restaurant[] {
+/** Up to `limit` restaurants matching `query`, ordered by name (ADR-011). */
+export function searchRestaurants(
+  store: Store,
+  query: string | undefined,
+  limit: number,
+): Restaurant[] {
   return store
     .listRestaurants()
-    .filter((restaurant) => matches(restaurant.name, query))
-    .sort((a, b) => compareNames(a.name, b.name));
+    .filter((restaurant) => matches(restaurant.name, query ?? ''))
+    .sort((a, b) => compareNames(a.name, b.name))
+    .slice(0, limit);
 }
 
 export function getRestaurant(store: Store, id: number): Restaurant {

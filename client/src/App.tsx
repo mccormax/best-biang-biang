@@ -4,7 +4,8 @@ import { NotFoundPage } from './components/PageLayout';
 import { DishPage } from './pages/DishPage';
 import { HomePage } from './pages/HomePage';
 import { OfferingPage } from './pages/OfferingPage';
-import { ReviewPage } from './pages/ReviewPage';
+import { ReviewDetailsPage } from './pages/ReviewDetailsPage';
+import { ReviewScorePage } from './pages/ReviewScorePage';
 
 /** The screens in UI.md §2, by URL. */
 export function AppRoutes() {
@@ -14,7 +15,11 @@ export function AppRoutes() {
       <Route path="/dishes/:dishId" element={<DishPage />} />
       <Route
         path="/dishes/:dishId/restaurants/:restaurantId/review"
-        element={<ReviewPage />}
+        element={<ReviewScorePage />}
+      />
+      <Route
+        path="/dishes/:dishId/restaurants/:restaurantId/review/details"
+        element={<ReviewDetailsPage />}
       />
       <Route path="/offerings/:offeringId" element={<OfferingPage />} />
       <Route path="*" element={<NotFoundPage />} />

@@ -1,7 +1,7 @@
 import type { OfferingRow, Store } from '../repositories/store.js';
 import type { Offering, OfferingSummary, Review } from '../types/api.js';
 import { NotFoundError } from './errors.js';
-import { averageScore, compareOfferings } from './ratings.js';
+import { compareOfferings, summarizeScores } from './scores.js';
 import { compareNames, matches } from './text.js';
 
 // Read operations for dishes and offerings. Store rows already have the
@@ -22,18 +22,14 @@ function summarize(store: Store, offering: OfferingRow): OfferingSummary {
   const scores = store
     .listReviewsForOffering(offering.id)
     .map((review) => review.score);
-  return {
-    id: offering.id,
-    restaurant,
-    average_score: averageScore(scores),
-    review_count: scores.length,
-  };
+  return { id: offering.id, restaurant, ...summarizeScores(scores) };
 }
 
-/** The dish's offerings in ranked order (SPEC FR-2). */
+/** The best `limit` offerings of the dish, in ranked order (SPEC FR-2, ADR-011). */
 export function listRankedOfferings(
   store: Store,
   dishId: number,
+  limit: number,
 ): OfferingSummary[] {
   if (!store.getDish(dishId)) {
     throw new NotFoundError(`Dish ${dishId} does not exist.`);
@@ -41,7 +37,8 @@ export function listRankedOfferings(
   return store
     .listOfferingsForDish(dishId)
     .map((offering) => summarize(store, offering))
-    .sort(compareOfferings);
+    .sort(compareOfferings)
+    .slice(0, limit); // after ranking, so the best are kept
 }
 
 /** An offering with its dish, restaurant and reviews (newest first). */

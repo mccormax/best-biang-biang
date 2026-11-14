@@ -31,8 +31,28 @@ export const spree = {
 export const silkRoad = { id: 2, name: 'Silk Road Canteen' };
 export const weddingPho = { id: 3, name: 'Wedding Pho Corner' };
 
+/**
+ * A score summary as the API computes it (SPEC FR-2), for test fixtures:
+ * lower median, unrounded mean, 11-entry distribution.
+ */
+export function summaryOf(scores: number[]) {
+  const sorted = [...scores].sort((a, b) => a - b);
+  const n = sorted.length;
+  return {
+    review_count: n,
+    mean_score: n ? sorted.reduce((sum, s) => sum + s, 0) / n : null,
+    median_score: n ? sorted[Math.ceil(n / 2) - 1] : null,
+    score_distribution: Array.from({ length: 11 }, (_, i) => ({
+      score: i + 1,
+      count: sorted.filter((s) => s === i + 1).length,
+    })),
+  };
+}
+
+// Ranked (3+ reviews) first, then too few reviews, then unrated, as the API
+// returns them.
 export const offerings: OfferingSummary[] = [
-  { id: 10, restaurant: spree, average_score: 8.9, review_count: 14 },
-  { id: 11, restaurant: silkRoad, average_score: 8, review_count: 1 },
-  { id: 12, restaurant: weddingPho, average_score: null, review_count: 0 },
+  { id: 10, restaurant: spree, ...summaryOf([11, 9, 10, 9, 11, 8, 9]) },
+  { id: 11, restaurant: silkRoad, ...summaryOf([9, 8]) },
+  { id: 12, restaurant: weddingPho, ...summaryOf([]) },
 ];

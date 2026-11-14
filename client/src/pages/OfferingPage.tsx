@@ -2,14 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { failureOf, isAbort } from '../api/http';
 import { getOffering } from '../api/offerings';
+import { BiangCount } from '../components/BiangCount';
 import { NotFoundPage, PageLayout } from '../components/PageLayout';
+import { ScoreHistogram } from '../components/ScoreHistogram';
 import type { Offering } from '../types/api';
-import {
-  formatDate,
-  formatReviewCount,
-  formatScore,
-  parseId,
-} from '../utils/format';
+import { formatDate, formatReviewCount, parseId } from '../utils/format';
+import { biangCountOf, scoreLabel } from '../utils/scores';
 
 type OfferingState =
   | { status: 'loading' }
@@ -63,8 +61,7 @@ function OfferingDetails({ offeringId }: { offeringId: number }) {
 }
 
 function Details({ offering }: { offering: Offering }) {
-  const { dish, restaurant, reviews } = offering;
-  const averageScore = offering.average_score;
+  const { dish, restaurant, reviews, median_score: median } = offering;
   const reviewPath = `/dishes/${dish.id}/restaurants/${restaurant.id}/review`;
 
   return (
@@ -79,22 +76,33 @@ function Details({ offering }: { offering: Offering }) {
         )}
       </header>
 
-      <div className="details__summary">
-        {averageScore === null ? (
-          <p>No reviews yet. Be the first to review it.</p>
-        ) : (
-          <p>
-            <span className="details__average">
-              {formatScore(averageScore)}
-              <span className="offering__out-of">/10</span>
-            </span>{' '}
-            · {formatReviewCount(offering.review_count)}
+      {median === null ? (
+        <p className="details__empty">
+          No reviews yet. Be the first to review it.
+        </p>
+      ) : (
+        <section className="details__summary" aria-label="Score summary">
+          <p className="details__median">
+            <span className="score-big">
+              <span className="visually-hidden">Median score </span>
+              {median}
+            </span>
+            <span className="score-label">{scoreLabel(median)}</span>
           </p>
-        )}
-        <Link className="button" to={reviewPath}>
-          Write a review
-        </Link>
-      </div>
+          <p className="details__counts">
+            {formatReviewCount(offering.review_count)}
+            <BiangCount
+              count={biangCountOf(offering.score_distribution)}
+              showLabel
+            />
+          </p>
+          <ScoreHistogram distribution={offering.score_distribution} />
+        </section>
+      )}
+
+      <Link className="button" to={reviewPath}>
+        Write a review
+      </Link>
 
       {reviews.length > 0 && (
         <section aria-label="Reviews">
@@ -102,8 +110,9 @@ function Details({ offering }: { offering: Offering }) {
             {reviews.map((review) => (
               <li key={review.id} className="review">
                 <p className="review__meta">
-                  <span className="review__score">
-                    {formatScore(review.score)}
+                  <span className="review__score">{review.score}</span>
+                  <span className="review__label">
+                    {scoreLabel(review.score)}
                   </span>
                   <time dateTime={review.created_at}>
                     {formatDate(review.created_at)}

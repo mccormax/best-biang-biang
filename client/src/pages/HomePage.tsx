@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router';
+import { BiangMark } from '../components/BiangMark';
 import { DishSearch } from '../components/DishSearch';
 import { useDishes } from '../components/dishesContext';
 
@@ -11,7 +12,10 @@ export function HomePage() {
     <main className="home">
       <header className="home__header">
         <h1 className="home__title">
-          <Link to="/">Best Biang Bang</Link>
+          <Link to="/">
+            <BiangMark />
+            Best Biang Bang
+          </Link>
         </h1>
         <p className="home__tagline">
           Find the best version of any dish in Berlin.

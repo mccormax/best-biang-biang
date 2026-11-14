@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDishes } from '../api/dishes';
 import { ApiError } from '../api/http';
 import { getOffering } from '../api/offerings';
-import { dishes, renderApp, spree } from '../testUtils';
+import { dishes, renderApp, spree, summaryOf } from '../testUtils';
 import type { Offering } from '../types/api';
 
 vi.mock('../api/dishes');
@@ -13,16 +13,16 @@ const offering: Offering = {
   id: 10,
   dish: dishes[0],
   restaurant: spree,
-  average_score: 8.8,
-  review_count: 2,
+  ...summaryOf([11, 8, 8]),
   reviews: [
     {
-      id: 2,
-      score: 9.5,
-      text: 'Excellent texture.',
+      id: 3,
+      score: 11,
+      text: 'Perfect chew.',
       created_at: '2026-11-12T12:00:00Z',
     },
-    { id: 1, score: 8, created_at: '2026-11-03T12:00:00Z' },
+    { id: 2, score: 8, created_at: '2026-11-03T12:00:00Z' },
+    { id: 1, score: 8, created_at: '2026-10-03T12:00:00Z' },
   ],
 };
 
@@ -40,9 +40,10 @@ describe('S3 Offering details', () => {
     ).toBeInTheDocument();
     expect(getOffering).toHaveBeenCalledWith(10, expect.any(AbortSignal));
     expect(screen.getByText('Kantstraße 88')).toBeInTheDocument();
-    expect(screen.getByText(/8\.8/).parentElement).toHaveTextContent(
-      '8.8/10 · 2 reviews',
-    );
+    const summary = screen.getByRole('region', { name: 'Score summary' });
+    expect(summary).toHaveTextContent('Median score 8Properly good');
+    expect(summary).toHaveTextContent('3 reviews');
+    expect(summary).toHaveTextContent('1 biáng biáng review');
     expect(
       screen.getByRole('link', { name: '‹ Biang Biang Noodles' }),
     ).toHaveAttribute('href', '/dishes/1');
@@ -50,8 +51,22 @@ describe('S3 Offering details', () => {
     const reviews = within(
       screen.getByRole('region', { name: 'Reviews' }),
     ).getAllByRole('listitem');
-    expect(reviews[0]).toHaveTextContent('9.512 Nov 2026Excellent texture.');
-    expect(reviews[1]).toHaveTextContent(/^8\.03 Nov 2026$/);
+    expect(reviews[0]).toHaveTextContent(
+      '11Biáng biáng!!12 Nov 2026Perfect chew.',
+    );
+    expect(reviews[1]).toHaveTextContent(/^8Properly good3 Nov 2026$/);
+  });
+
+  it('shows the score distribution, also as a list for screen readers', async () => {
+    renderApp('/offerings/10');
+    const histogram = await screen.findByRole('figure', {
+      name: 'Score distribution',
+    });
+    const entries = within(histogram).getAllByRole('listitem');
+    expect(entries).toHaveLength(11);
+    expect(entries[0]).toHaveTextContent('1: 0 reviews');
+    expect(entries[7]).toHaveTextContent('8: 2 reviews');
+    expect(entries[10]).toHaveTextContent('11: 1 review');
   });
 
   it('links to the review form for this dish and restaurant', async () => {
@@ -64,8 +79,7 @@ describe('S3 Offering details', () => {
   it('invites the first review when there are none', async () => {
     vi.mocked(getOffering).mockResolvedValue({
       ...offering,
-      average_score: null,
-      review_count: 0,
+      ...summaryOf([]),
       reviews: [],
     });
     renderApp('/offerings/10');
@@ -73,6 +87,7 @@ describe('S3 Offering details', () => {
       await screen.findByText('No reviews yet. Be the first to review it.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Reviews' })).toBeNull();
+    expect(screen.queryByRole('figure')).toBeNull();
   });
 
   it('shows "not found" for an offering that does not exist', async () => {

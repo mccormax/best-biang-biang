@@ -17,6 +17,25 @@ describe('GET /api/restaurants', () => {
     expect(res.body.items[0].name).toBe('Alpenstube Prenzlauer Berg');
   });
 
+  it('returns at most `limit` restaurants', async () => {
+    const res = await request(app).get('/api/restaurants').query({ limit: 3 });
+    expect(res.body.items.map((r: { name: string }) => r.name)).toEqual([
+      'Alpenstube Prenzlauer Berg',
+      'Brücken-Imbiss',
+      'Hasenheide Grill',
+    ]);
+  });
+
+  it('returns 10 restaurants by default', async () => {
+    const { app: bigger } = createTestApp();
+    await request(bigger)
+      .post('/api/restaurants')
+      .send({ name: 'Zur Letzten Instanz', address: 'Waisenstraße 14' });
+    const res = await request(bigger).get('/api/restaurants');
+    expect(res.body.items).toHaveLength(10);
+    expect(res.body.items.at(-1).name).not.toBe('Zur Letzten Instanz');
+  });
+
   it('filters by name under the text matching rules', async () => {
     const res = await request(app)
       .get('/api/restaurants')
