@@ -89,6 +89,17 @@ p {
   vertical-align: -0.125em;
 }
 
+/* The brand mark: larger than the title text, so its strokes read. */
+.home__title .biang-mark {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.site-title .biang-mark {
+  width: 1.8em;
+  height: 1.8em;
+}
+
 .home__tagline {
   margin: 0.5rem 0 2rem;
   font-size: 1.125rem;
@@ -826,6 +837,10 @@ p {
   min-height: 0;
 }
 
+.score-display__number {
+  position: relative;
+}
+
 .score-display__prompt {
   font-size: 1.25rem;
   font-weight: 600;
@@ -935,69 +950,212 @@ p {
 
 /* ---------- The biáng burst (UI.md §5) ---------- */
 
+/*
+ * A seal stamp: the character in white on a solid accent seal, slammed down
+ * over the score, with a ring and sparks that grow with the score. Lasts
+ * 1.3 s, inside the 1.5 s pause before S5 opens.
+ */
 .burst {
+  --seal-size: 5rem;
+  --burst-time: 1.3s;
   position: absolute;
+  /* Centred on the number; larger than it, so it overflows on all sides. */
   top: 50%;
   left: 50%;
-  display: flex;
-  gap: 0.25em;
-  font-size: 3rem;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
   pointer-events: none;
-  transform: translate(-50%, -50%);
-  animation: burst 1.2s ease-out forwards;
+  z-index: 1;
 }
 
-.score-display--inline .burst {
-  position: static;
-  font-size: 1.75rem;
-  transform: none;
+.burst > * {
+  grid-area: 1 / 1;
 }
 
+.burst__seals {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.burst__seal {
+  display: grid;
+  place-items: center;
+  width: var(--seal-size);
+  height: var(--seal-size);
+  color: #fff;
+  background: var(--color-accent);
+  border-radius: 22%;
+  box-shadow:
+    0 10px 30px rgb(194 65 12 / 0.45),
+    inset 0 0 0 3px rgb(255 255 255 / 0.35);
+  animation: stamp var(--burst-time) cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+}
+
+.burst__seal .biang-mark {
+  width: 74%;
+  height: 74%;
+  color: #fff;
+}
+
+.burst__seal:nth-child(2) {
+  animation-name: stamp-second;
+}
+
+/* Sizes by score: 1–4 a small grey puff that wilts; 5–7 a modest pop;
+   8–10 grow with the score; 11 two big seals. */
 .burst--puff {
-  font-size: 1.5rem;
+  --seal-size: 3.75rem;
+}
+
+.burst--puff .burst__seal {
+  background: var(--color-muted);
+  box-shadow: none;
   animation-name: wilt;
 }
 
 .burst--pop {
-  font-size: 2.25rem;
+  --seal-size: 4.25rem;
+}
+
+.burst--burst {
+  --seal-size: calc(5rem + 2rem * var(--intensity));
 }
 
 .burst--double {
-  font-size: 4rem;
+  --seal-size: 6rem;
 }
 
-.burst .biang-pair .biang-mark:last-child {
-  animation: burst-second 1.2s ease-out forwards;
+.burst__ring {
+  width: calc(var(--seal-size) * 1.2);
+  height: calc(var(--seal-size) * 1.2);
+  border: 4px solid var(--color-accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ring var(--burst-time) ease-out forwards;
 }
 
-@keyframes burst {
+.burst--double .burst__ring {
+  width: calc(var(--seal-size) * 2.2);
+  height: calc(var(--seal-size) * 2.2);
+}
+
+.burst__spark {
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--color-accent);
+  border-radius: 50%;
+  opacity: 0;
+  animation: spark var(--burst-time) ease-out forwards;
+}
+
+.burst__spark:nth-child(3n) {
+  background: var(--color-highlight);
+}
+
+.burst__spark:nth-child(3n + 1) {
+  width: 0.4rem;
+  height: 0.4rem;
+}
+
+/* S5 after "Next": a small seal next to the score, without ring or sparks. */
+.score-display--inline .burst {
+  position: static;
+  translate: none;
+  display: inline-grid;
+  --seal-size: 2.75rem;
+}
+
+.score-display--inline .burst__ring,
+.score-display--inline .burst__spark {
+  display: none;
+}
+
+@keyframes stamp {
   0% {
     opacity: 0;
-    scale: 0.3;
+    scale: 2.2;
+    rotate: -18deg;
   }
-  30% {
+  18% {
     opacity: 1;
-    scale: 1.15;
+    scale: 0.92;
+    rotate: -6deg;
   }
-  70% {
+  28% {
+    scale: 1.04;
+  }
+  36%,
+  78% {
     opacity: 1;
     scale: 1;
+    rotate: -6deg;
   }
   100% {
     opacity: 0;
-    scale: 1.4;
+    scale: 1.08;
+    rotate: -6deg;
   }
 }
 
-@keyframes burst-second {
-  0% {
-    rotate: 0deg;
+@keyframes stamp-second {
+  0%,
+  10% {
+    opacity: 0;
+    scale: 2.2;
+    rotate: 18deg;
   }
-  40% {
-    rotate: 20deg;
+  28% {
+    opacity: 1;
+    scale: 0.92;
+    rotate: 7deg;
+  }
+  38% {
+    scale: 1.04;
+  }
+  46%,
+  78% {
+    opacity: 1;
+    scale: 1;
+    rotate: 7deg;
   }
   100% {
-    rotate: -10deg;
+    opacity: 0;
+    scale: 1.08;
+    rotate: 7deg;
+  }
+}
+
+@keyframes ring {
+  0%,
+  15% {
+    opacity: 0;
+    scale: 0.6;
+  }
+  25% {
+    opacity: 0.9;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    scale: calc(1.6 + 0.6 * var(--intensity));
+  }
+}
+
+@keyframes spark {
+  0%,
+  15% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(0);
+  }
+  22% {
+    opacity: 1;
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle))
+      translateY(calc(-1 * var(--seal-size) * (1.1 + 0.6 * var(--intensity))));
   }
 }
 
@@ -1006,22 +1164,29 @@ p {
     opacity: 0;
     scale: 0.6;
   }
-  30% {
-    opacity: 0.9;
+  25%,
+  45% {
+    opacity: 0.95;
     scale: 1;
     rotate: 0deg;
+    translate: 0 0;
   }
   100% {
     opacity: 0;
-    translate: 0 0.6em;
-    rotate: 25deg;
+    translate: 0 1.5rem;
+    rotate: 20deg;
   }
 }
 
-/* Reduced motion: show the character still, then let it fade from view. */
+/* Reduced motion: the seal appears still, with no ring or sparks (UI.md §5). */
 @media (prefers-reduced-motion: reduce) {
-  .burst,
-  .burst .biang-pair .biang-mark:last-child {
+  .burst__seal {
     animation: none;
+    rotate: -6deg;
+  }
+
+  .burst__ring,
+  .burst__spark {
+    display: none;
   }
 }

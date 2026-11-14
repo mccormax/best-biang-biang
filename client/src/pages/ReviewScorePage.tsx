@@ -98,11 +98,14 @@ function ScoreStep({
           <span className="score-display__prompt">Slide to score</span>
         ) : (
           <>
-            <span className="score-big">{score}</span>
+            {/* The burst is stamped onto the number itself. */}
+            <span className="score-display__number">
+              <span className="score-big">{score}</span>
+              {burst && <BiangBurst key={burst.play} score={burst.score} />}
+            </span>
             <span className="score-label">{scoreLabel(score)}</span>
           </>
         )}
-        {burst && <BiangBurst key={burst.play} score={burst.score} />}
       </div>
 
       <ScoreSlider
