@@ -99,6 +99,10 @@ After `npm run build`, the compiled API can be started with `npm start -w server
 {
   "title": "Bad Request",
   "status": 400,
-  "detail": "request/body/score must be <= 10"
+  "detail": "request/body/score must be <= 11"
 }
 ```
+
+## Credits
+
+- The biáng character (𰻞) is drawn from [“Biáng (regular script).svg”](<https://commons.wikimedia.org/wiki/File:Bi%C3%A1ng_(regular_script).svg>) by FanNihongo on Wikimedia Commons, released into the public domain by its author (`client/src/components/biangGlyph.ts`).

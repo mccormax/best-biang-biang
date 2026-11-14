@@ -37,7 +37,13 @@ describe('S2 Dish rankings', () => {
     expect(first).toHaveTextContent('Kantstraße 88');
     expect(first).toHaveTextContent('Median score 9');
     expect(first).toHaveTextContent('7 reviews');
-    expect(first).toHaveTextContent('2 biáng biáng reviews');
+    // The biáng biáng badge sits by the name, apart from the score column.
+    expect(first.querySelector('.offering__restaurant')).toHaveTextContent(
+      '2 biáng biáng reviews',
+    );
+    expect(first.querySelector('.offering__score')).not.toHaveTextContent(
+      'biáng',
+    );
     expect(first.querySelector('.offering__rank')).toHaveTextContent('1');
     expect(second).toHaveTextContent('2 reviews');
     expect(third).toHaveTextContent('No reviews yet');

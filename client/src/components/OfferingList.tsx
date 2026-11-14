@@ -118,7 +118,13 @@ function OfferingRow({
           {rank}
         </span>
         <div className="offering__info">
-          <p className="offering__restaurant">{restaurant.name}</p>
+          <p className="offering__restaurant">
+            {restaurant.name}
+            <BiangCount
+              count={biangCountOf(offering.score_distribution)}
+              variant="badge"
+            />
+          </p>
           {restaurant.address && (
             <p className="offering__address">{restaurant.address}</p>
           )}
@@ -136,7 +142,6 @@ function OfferingRow({
             </span>
           )}
           <span className="offering__count">{formatReviewCount(count)}</span>
-          <BiangCount count={biangCountOf(offering.score_distribution)} />
         </div>
         <span className="offering__chevron" aria-hidden="true">
           ›

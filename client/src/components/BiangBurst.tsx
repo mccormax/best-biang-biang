@@ -1,5 +1,5 @@
 import { burstSize } from '../utils/scores';
-import { BiangMark } from './BiangMark';
+import { BiangMark, BiangPair } from './BiangMark';
 
 /**
  * The biáng character bursting out when a score is set (UI.md §5). Its size
@@ -11,8 +11,7 @@ export function BiangBurst({ score }: { score: number }) {
   const size = burstSize(score);
   return (
     <span className={`burst burst--${size}`} aria-hidden="true">
-      <BiangMark />
-      {size === 'double' && <BiangMark className="burst__second" />}
+      {size === 'double' ? <BiangPair /> : <BiangMark />}
     </span>
   );
 }

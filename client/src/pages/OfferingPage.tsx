@@ -91,10 +91,7 @@ function Details({ offering }: { offering: Offering }) {
           </p>
           <p className="details__counts">
             {formatReviewCount(offering.review_count)}
-            <BiangCount
-              count={biangCountOf(offering.score_distribution)}
-              showLabel
-            />
+            <BiangCount count={biangCountOf(offering.score_distribution)} />
           </p>
           <ScoreHistogram distribution={offering.score_distribution} />
         </section>

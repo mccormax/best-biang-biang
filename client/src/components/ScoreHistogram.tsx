@@ -1,6 +1,5 @@
 import type { components } from '../types/api.gen';
 import { formatReviewCount } from '../utils/format';
-import { BiangMark } from './BiangMark';
 
 type ScoreDistribution = components['schemas']['ScoreDistribution'];
 
@@ -22,13 +21,11 @@ export function ScoreHistogram({
           <div key={score} className="histogram__column">
             <div className="histogram__track">
               <div
-                className={`histogram__bar${score === 11 ? ' histogram__bar--biang' : ''}`}
+                className={`histogram__bar${score === 11 ? ' histogram__bar--eleven' : ''}`}
                 style={{ height: `${(count / highest) * 100}%` }}
               />
             </div>
-            <span className="histogram__score">
-              {score === 11 ? <BiangMark /> : score}
-            </span>
+            <span className="histogram__score">{score}</span>
           </div>
         ))}
       </div>

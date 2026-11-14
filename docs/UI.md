@@ -1,6 +1,6 @@
 # Best Biang Bang — UI Design
 
-**Version:** 0.2  
+**Version:** 0.3  
 **Status:** Approved
 
 This document defines the screens, navigation, flows, states and display rules of the web client. It implements the user journey and requirements in [`SPEC.md`](SPEC.md) using the API in [`openapi.yaml`](openapi.yaml). How URLs are mapped to screens is an architectural decision (ARCHITECTURE ADR-009).
@@ -84,9 +84,8 @@ The best offerings for the dish, in the order the API returns them, split into t
 
 Each row links to that offering's S3 and shows:
 
-- the restaurant name and address;
-- the median score, large, with the review count beneath it;
-- the biáng biáng count, when it is above 0 (§6).
+- the restaurant name and address, with a biáng biáng badge next to the name when the count is above 0 (§6);
+- the median score, large, with the review count beneath it.
 
 Also on S2:
 
@@ -105,8 +104,8 @@ Also on S2:
 │ [ Review this dish ]               │
 │                                    │
 │ 1  Spree Hand-Pull Kitchen     9 › │
+│    [𰻞𰻞 ×4]                         │
 │    Kantstraße 88        14 reviews │
-│                            𰻞 ×4   │
 │ 2  Red Lantern Noodle Bar      8 › │
 │    Oranienstraße 12     21 reviews │
 │ …                                  │
@@ -188,7 +187,7 @@ Shows the restaurant name and address, the dish name (linking to S2), the score 
 │ Kantstraße 88, 10627 Berlin        │
 │                                    │
 │ 9  Dreaming about it               │
-│ 14 reviews · 𰻞 ×4 biáng biáng      │
+│ 14 reviews · 𰻞𰻞 ×4                │
 │                                    │
 │                         ▆          │
 │                      ▃  █  ▄  ▅    │
@@ -205,7 +204,7 @@ Shows the restaurant name and address, the dish name (linking to S2), the score 
 ```
 
 - **Score summary:** the median score, large, with its label (§6); the review count; the biáng biáng count, when it is above 0.
-- **Score distribution:** a histogram with one bar for each score from 1 to 11, including empty bars for scores nobody gave. The bar for 11 is marked with the biáng character. Screen readers get the same information as a list ("8: 5 reviews").
+- **Score distribution:** a histogram with one bar for each score from 1 to 11, including empty bars for scores nobody gave. Every bar is labelled with its score, 11 included; the bar for 11 is highlighted in the accent colour. Screen readers get the same information as a list ("8: 5 reviews").
 - An offering without reviews shows "No reviews yet. Be the first to review it." instead of the summary and histogram.
 - **Write a review** navigates to S4 for this dish and restaurant.
 - **Each review** shows its score with the score's label, its date, and its text when there is any.
@@ -362,15 +361,15 @@ When a score is set on S4, the biáng character bursts out of the slider. The si
 
 - **Ranks** are shown only for ranked offerings (at least 3 reviews), as their position in the API's order.
 - **Review counts** are pluralized: "1 review", "14 reviews". An offering with none shows "No reviews yet".
-- **Biáng biáng count:** the biáng character with the count, for example "𰻞 ×4", shown only when the count is above 0. Screen readers get "4 biáng biáng reviews".
+- **Biáng biáng count:** the doubled biáng character with the count, for example "𰻞𰻞 ×4", shown only when the count is above 0. On S2 it is a small badge next to the restaurant name, apart from the score; on S3 it follows the review count. Screen readers get "4 biáng biáng reviews".
 - **Dates** show the local date of `created_at` in the form `12 Nov 2026`.
 - **Optional fields** (dish description, restaurant address, review text) are omitted when absent, with no placeholder.
 - **Search matches** are highlighted in result names, as dish search does today.
 
 ### The biáng character
 
-- The character (traditional form, 𰻞) is used as the brand mark, in the burst, for the biáng biáng count, and on the histogram's 11 bar.
-- Most fonts cannot display it (it was added to Unicode in 2020), so it is drawn as an SVG image bundled with the client. The SVG must be one we may use: drawn for the project, or taken from a source whose license allows it, with attribution if required.
+- The character (traditional form, 𰻞) appears **single** as the brand mark and in the burst for scores 1 to 10. Wherever it stands for "biáng biáng" (the biáng biáng count, and the burst for 11), it is **doubled**: 𰻞𰻞. A single character is never used to mean "biáng biáng".
+- Most fonts cannot display it (it was added to Unicode in 2020), so it is drawn as an SVG image bundled with the client. The SVG must be one we may use: drawn for the project, or taken from a source whose license allows it, with attribution if required. The current SVG is "Biáng (regular script).svg" from Wikimedia Commons, released into the public domain by its author; it is credited in the README.
 - Where it appears as text in this document (𰻞), the app shows the SVG.
 
 ## 7. Out of Scope

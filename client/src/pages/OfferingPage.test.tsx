@@ -67,6 +67,12 @@ describe('S3 Offering details', () => {
     expect(entries[0]).toHaveTextContent('1: 0 reviews');
     expect(entries[7]).toHaveTextContent('8: 2 reviews');
     expect(entries[10]).toHaveTextContent('11: 1 review');
+    // Every column is labelled with its number, 11 included.
+    expect(
+      [...histogram.querySelectorAll('.histogram__score')].map(
+        (label) => label.textContent,
+      ),
+    ).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11']);
   });
 
   it('links to the review form for this dish and restaurant', async () => {

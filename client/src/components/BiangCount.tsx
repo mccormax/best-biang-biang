@@ -1,23 +1,22 @@
-import { BiangMark } from './BiangMark';
+import { BiangPair } from './BiangMark';
 
 /**
- * "𰻞 ×4": how many reviews scored 11 (UI.md §6). Renders nothing for 0.
+ * "𰻞𰻞 ×4": how many reviews scored 11 (UI.md §6). Renders nothing for 0.
  * Screen readers hear "4 biáng biáng reviews".
  */
 export function BiangCount({
   count,
-  showLabel = false,
+  variant = 'inline',
 }: {
   count: number;
-  /** Also show the words "biáng biáng" (on S3). */
-  showLabel?: boolean;
+  /** `badge`: a pill beside the restaurant name (S2); `inline`: after the review count (S3). */
+  variant?: 'badge' | 'inline';
 }) {
   if (count <= 0) return null;
   return (
-    <span className="biang-count">
+    <span className={`biang-count biang-count--${variant}`}>
       <span aria-hidden="true">
-        <BiangMark /> ×{count}
-        {showLabel && ' biáng biáng'}
+        <BiangPair /> ×{count}
       </span>
       <span className="visually-hidden">
         {count} biáng biáng {count === 1 ? 'review' : 'reviews'}
