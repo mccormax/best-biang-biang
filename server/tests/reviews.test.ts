@@ -69,14 +69,15 @@ describe('POST /api/dishes/{dish_id}/reviews', () => {
   ])(
     '400 for score %i without text saying what was wrong',
     async (score, text) => {
-      const { app, store } = createTestApp();
+      const { app } = createTestApp();
       const res = await request(app)
         .post('/api/dishes/7/reviews')
         .send({ restaurant_id: 1, score, ...(text !== undefined && { text }) });
       expectProblem(res, 400, 'Bad Request');
       expect(res.body.detail).toMatch(/what was wrong/);
       // No offering is left behind by a failed review (ARCHITECTURE §8).
-      expect(store.listOfferingsForDish(7)).toEqual([]);
+      const offerings = await request(app).get('/api/dishes/7/offerings');
+      expect(offerings.body.items).toEqual([]);
     },
   );
 
@@ -97,12 +98,13 @@ describe('POST /api/dishes/{dish_id}/reviews', () => {
   });
 
   it('400 for an unknown restaurant, creating nothing', async () => {
-    const { app, store } = createTestApp();
+    const { app } = createTestApp();
     const res = await request(app)
       .post('/api/dishes/7/reviews')
       .send({ restaurant_id: 999, score: 8 });
     expectProblem(res, 400, 'Bad Request');
     expect(res.body.detail).toBe('Restaurant 999 does not exist.');
-    expect(store.listOfferingsForDish(7)).toEqual([]);
+    const offerings = await request(app).get('/api/dishes/7/offerings');
+    expect(offerings.body.items).toEqual([]);
   });
 });

@@ -1,11 +1,10 @@
 import express from 'express';
 import request from 'supertest';
 import { describe, expect, it, vi } from 'vitest';
-import { createApp } from '../src/app.js';
 import { errorHandler, unhandledApiRequest } from '../src/middleware/errors.js';
-import { expectProblem } from './helpers.js';
+import { apiBaseUrl, createTestApp, expectProblem } from './helpers.js';
 
-const app = createApp();
+const { app } = createTestApp();
 
 describe('API errors (Problem JSON)', () => {
   it('404 for a path that is not in the contract', async () => {
@@ -27,25 +26,29 @@ describe('API errors (Problem JSON)', () => {
     expect(res.body.detail).toBe('Request body is not valid JSON.');
   });
 
-  it('500 without internal details for unexpected errors', async () => {
-    // A minimal app with a failing route, using the real error handler.
-    const failing = express()
-      .get('/boom', () => {
-        throw new Error('database password is hunter2');
-      })
-      .use(errorHandler);
-    const consoleError = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+  // Builds its own Express app, so it can't run against another server.
+  it.skipIf(apiBaseUrl)(
+    '500 without internal details for unexpected errors',
+    async () => {
+      // A minimal app with a failing route, using the real error handler.
+      const failing = express()
+        .get('/boom', () => {
+          throw new Error('database password is hunter2');
+        })
+        .use(errorHandler);
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
 
-    const res = await request(failing).get('/boom');
+      const res = await request(failing).get('/boom');
 
-    expectProblem(res, 500, 'Internal Server Error');
-    expect(res.body.detail).toBe('An unexpected error occurred.');
-    expect(res.text).not.toContain('hunter2');
-    expect(consoleError).toHaveBeenCalled();
-    consoleError.mockRestore();
-  });
+      expectProblem(res, 500, 'Internal Server Error');
+      expect(res.body.detail).toBe('An unexpected error occurred.');
+      expect(res.text).not.toContain('hunter2');
+      expect(consoleError).toHaveBeenCalled();
+      consoleError.mockRestore();
+    },
+  );
 });
 
 describe('request validation against docs/openapi.yaml', () => {
@@ -96,7 +99,7 @@ describe('request validation against docs/openapi.yaml', () => {
 });
 
 describe('operations in the contract but not implemented', () => {
-  it('respond 501', async () => {
+  it.skipIf(apiBaseUrl)('respond 501', async () => {
     // Every operation is implemented now, so simulate a request the
     // validator matched to the contract but no route handled.
     const unimplemented = express()
