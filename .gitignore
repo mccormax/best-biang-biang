@@ -29,3 +29,6 @@ npm-debug.log*
 
 # Personal Claude Code settings
 .claude/settings.local.json
+
+# Personal Claude Code instructions
+CLAUDE.local.md
